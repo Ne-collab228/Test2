@@ -159,6 +159,7 @@ public class ChartView extends View {
             c.clipRect(gx - 3 * d, 0, right + 6 * d, h);
             path.reset(); area.reset();
             float x0 = 0, y0 = 0, xl = 0, yl = 0;
+            float dotX = Float.NaN, dotY = 0; // кружок едет по линии и не вылетает за правый край
             for (int i = 0; i < n; i++) {
                 double v = Math.max(lo, Math.min(hi, valueAt(i)));
                 float x = gx + i * dx + offset;
@@ -170,8 +171,13 @@ public class ChartView extends View {
                     path.quadTo(xl, yl, mx, my);
                     area.quadTo(xl, yl, mx, my);
                 }
+                if (i > 0 && Float.isNaN(dotX) && x > right) {
+                    float k = (right - xl) / (x - xl);
+                    dotX = right; dotY = yl + (y - yl) * Math.max(0f, Math.min(1f, k));
+                }
                 xl = x; yl = y;
             }
+            if (Float.isNaN(dotX)) { dotX = xl; dotY = yl; }
             path.lineTo(xl, yl);
             area.lineTo(xl, yl);
             area.lineTo(xl, bottom);
@@ -181,7 +187,7 @@ public class ChartView extends View {
             line.setColor(color);
             c.drawPath(path, line);
             end.setColor(color);
-            c.drawCircle(xl, yl, 3.5f * d, end);
+            c.drawCircle(dotX, dotY, 3.5f * d, end);
             c.restore();
         }
         drawPill(c, hiLabel, left, top);
