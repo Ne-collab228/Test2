@@ -17,6 +17,7 @@
 | **Дурак** | Карточная игра на Godot 4.7 для Android: подкидной и переводной режимы, боты трёх уровней, игра по Wi-Fi и Bluetooth. Есть готовый APK 1.0 | `durak-game` |
 | **Gemma и GPT** | Локальные нейросети на CPU: чат-сервер Gemma 4 E4B, Telegram-бот на Gemma, обучение небольшой GPT на русском, бот управления сервером | `server`, `ai`, `ai-bottg`, `ai_stats_server` |
 | **AIDA Py** | Прототип приложения с информацией об устройстве в стиле AIDA64 (Python, Kivy, Pydroid 3) и исследования по телефону Honor X6c | `aida-py-prototype`, `aida-py-research`, `device-info-research-honor-x6c` |
+| **Перемена** | Android-приложение «Расписание уроков» с виджетом, напоминаниями и режимом «Не беспокоить» (Java). Исходники восстановлены из APK | `raspisanie-app` |
 | **Device Info** | Нативное Android-приложение с информацией об устройстве: процессор, GPU, батарея, энергия, датчики. Сам выгружает отчёты на GitHub | `device-info-draft` (черновик), `device-info-app-honor-x6c` (основная), `device-info-reports` (отчёты) |
 
 ## Какая ветка за что отвечает
@@ -40,3 +41,4 @@
 | `device-info-reports` | Device Info | Склад отчётов, которые приложение заливает с телефона |
 
 Связи между ветками и подробности — в `BRANCH.md` каждой ветки.
+| `raspisanie-app` | Перемена | Восстановленные из APK исходники, сборка без Gradle (`build.sh`) |
