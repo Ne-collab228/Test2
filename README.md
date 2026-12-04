@@ -16,8 +16,8 @@
 |---|---|---|
 | **Дурак** | Карточная игра на Godot 4.7 для Android: подкидной и переводной режимы, боты трёх уровней, игра по Wi-Fi и Bluetooth. Есть готовый APK 1.0 | `durak-game` |
 | **Gemma и GPT** | Локальные нейросети на CPU: чат-сервер Gemma 4 E4B, Telegram-бот на Gemma, обучение небольшой GPT на русском, бот управления сервером | `server`, `ai`, `ai-bottg`, `ai_stats_server` |
-| **AIDA Py** | Прототип приложения с информацией об устройстве в стиле AIDA64 (Python, Kivy, Pydroid 3) и исследования по телефону Honor X6c | `claude/pydroid-aida-app-37yr9b`, `aida-py-research`, `device-info-research-honor-x6c` |
-| **Device Info** | Нативное Android-приложение с информацией об устройстве: процессор, GPU, батарея, энергия, датчики. Сам выгружает отчёты на GitHub | `ccr-158e6964-kdrr6r` (черновик), `device-info-app-honor-x6c` (основная), `device-info-reports` (отчёты) |
+| **AIDA Py** | Прототип приложения с информацией об устройстве в стиле AIDA64 (Python, Kivy, Pydroid 3) и исследования по телефону Honor X6c | `aida-py-prototype`, `aida-py-research`, `device-info-research-honor-x6c` |
+| **Device Info** | Нативное Android-приложение с информацией об устройстве: процессор, GPU, батарея, энергия, датчики. Сам выгружает отчёты на GitHub | `device-info-draft` (черновик), `device-info-app-honor-x6c` (основная), `device-info-reports` (отчёты) |
 
 ## Какая ветка за что отвечает
 
@@ -27,15 +27,15 @@
 | `durak-game` | Дурак | Игра: исходники, тесты, Bluetooth-плагин, APK 1.0 |
 | `ccr-e3f13c22-uk8tce` | Дурак | Прежняя рабочая ветка игры (разработка и публикация APK) |
 | `claude/apk-cloud-collection-wrqciv` | Дурак | Прежняя ветка со сборкой и выкладкой APK |
-| `ccr-2a37433a-1c2vhn` | Правила | Исходная ветка, где написан `CLAUDE.md` (выбор моделей, имена веток) |
+| `claude-rules` | Правила | Исходная ветка, где написан `CLAUDE.md` (выбор моделей, имена веток) |
 | `server` | Gemma и GPT | Самый ранний этап: только локальный чат-сервер Gemma |
 | `ai` | Gemma и GPT | Чат-сервер Gemma + обучение GPT на русском с результатами |
 | `ai-bottg` | Gemma и GPT | Чат-сервер, обучение GPT, Telegram-бот на Gemma, `watchdog` |
 | `ai_stats_server` | Gemma и GPT | Объединение `ai` и `ai-bottg` + бот управления сервером |
-| `claude/pydroid-aida-app-37yr9b` | AIDA Py | Первый набросок приложения AIDA Py (заморожен) |
+| `aida-py-prototype` | AIDA Py | Первый набросок приложения AIDA Py (заморожен) |
 | `aida-py-research` | AIDA Py | Исследования по процессору, батарее и GPU Honor X6c |
 | `device-info-research-honor-x6c` | AIDA Py | То же + результаты тестов и найденные ошибки |
-| `ccr-158e6964-kdrr6r` | Device Info | Черновик Android-приложения (WIP) |
+| `device-info-draft` | Device Info | Черновик Android-приложения (WIP) |
 | `device-info-app-honor-x6c` | Device Info | Основная ветка приложения Device Info (версия 1.0.25) |
 | `device-info-reports` | Device Info | Склад отчётов, которые приложение заливает с телефона |
 
