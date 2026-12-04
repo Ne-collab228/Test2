@@ -63,12 +63,12 @@ public class Ui {
             MUTED = -8747879;
             HINT = -5195576;
         }
-        activity.setTheme(z ? android.R.style.Theme.Material.NoActionBar : android.R.style.Theme.Material.Light.NoActionBar);
+        activity.setTheme(z ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static int dialogTheme() {
-        return dark ? android.R.style.Theme.Material.Dialog.Alert : android.R.style.Theme.Material.Light.Dialog.Alert;
+        return dark ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert;
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */

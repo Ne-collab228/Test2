@@ -516,14 +516,14 @@ public class Schedule {
         Collections.sort(arrayList, new Comparator() { // from class: com.schedulewidget.Schedule$$ExternalSyntheticLambda0
             @Override // java.util.Comparator
             public final int compare(Object obj, Object obj2) {
-                return Schedule.lambda$forDate$0((Schedule.Lesson) obj, (Schedule.Lesson) obj2);
+                return Schedule.lam_forDate_0((Schedule.Lesson) obj, (Schedule.Lesson) obj2);
             }
         });
         return arrayList;
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ int lambda$forDate$0(Lesson lesson, Lesson lesson2) {
+    public static /* synthetic */ int lam_forDate_0(Lesson lesson, Lesson lesson2) {
         int i;
         int i2;
         if (lesson.start != lesson2.start) {

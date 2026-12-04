@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
         pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda4
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m16lambda$onCreate$0$comschedulewidgetMainActivity(view);
+                MainActivity.this.m16_onCreate_0(view);
             }
         });
         linearLayout3.addView(pill);
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         pill2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda5
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m17lambda$onCreate$1$comschedulewidgetMainActivity(view);
+                MainActivity.this.m17_onCreate_1(view);
             }
         });
         linearLayout3.addView(pill2, Ui.margins(this, Ui.lp(-2, -2), 8.0f, 0.0f, 0.0f, 0.0f));
@@ -140,13 +140,13 @@ public class MainActivity extends Activity {
         this.tabSched.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda6
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m18lambda$onCreate$2$comschedulewidgetMainActivity(view);
+                MainActivity.this.m18_onCreate_2(view);
             }
         });
         this.tabSet.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda7
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m19lambda$onCreate$3$comschedulewidgetMainActivity(view);
+                MainActivity.this.m19_onCreate_3(view);
             }
         });
         linearLayout7.addView(this.tabSched, Ui.margins(this, new LinearLayout.LayoutParams(0, -2, 1.0f), 0.0f, 0.0f, 4.0f, 0.0f));
@@ -167,14 +167,14 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$0$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m16lambda$onCreate$0$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_onCreate_0$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m16_onCreate_0(View view) {
         addWidget();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$1$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m17lambda$onCreate$1$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_onCreate_1$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m17_onCreate_1(View view) {
         int mode = (Ui.mode(this) + 1) % 3;
         Ui.setMode(this, mode);
         Toast.makeText(this, "Тема: " + (mode == 0 ? "как в системе" : mode == 1 ? "светлая" : "тёмная"), 0).show();
@@ -182,15 +182,15 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$2$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m18lambda$onCreate$2$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_onCreate_2$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m18_onCreate_2(View view) {
         this.tab = 0;
         render();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$3$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m19lambda$onCreate$3$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_onCreate_3$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m19_onCreate_3(View view) {
         this.tab = 1;
         render();
     }
@@ -307,7 +307,7 @@ public class MainActivity extends Activity {
     void buildChips() {
         int dowOf = Schedule.dowOf(Calendar.getInstance());
         this.chips.removeAllViews();
-        final int i = 0;
+        int i = 0;
         while (i < 6) {
             boolean z = true;
             boolean z2 = i == this.sel;
@@ -327,10 +327,11 @@ public class MainActivity extends Activity {
             text2.setGravity(17);
             linearLayout.addView(text);
             linearLayout.addView(text2);
+            final int iF = i;
             linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda23
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    MainActivity.this.m8lambda$buildChips$4$comschedulewidgetMainActivity(i, view);
+                    MainActivity.this.m8_buildChips_4(iF, view);
                 }
             });
             this.chips.addView(linearLayout, Ui.margins(this, new LinearLayout.LayoutParams(0, -2, 1.0f), 3.0f, 0.0f, 3.0f, 0.0f));
@@ -339,8 +340,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$buildChips$4$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m8lambda$buildChips$4$comschedulewidgetMainActivity(int i, View view) {
+    /* renamed from: lam_buildChips_4$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m8_buildChips_4(int i, View view) {
         this.sel = i;
         render();
     }
@@ -380,25 +381,25 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$renderDay$5$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m20lambda$renderDay$5$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_renderDay_5$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m20_renderDay_5(View view) {
         specialDay();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ int lambda$renderDay$6(int[][] iArr, Integer num, Integer num2) {
+    public static /* synthetic */ int lam_renderDay_6(int[][] iArr, Integer num, Integer num2) {
         return iArr[num.intValue()][0] != iArr[num2.intValue()][0] ? Integer.compare(iArr[num.intValue()][0], iArr[num2.intValue()][0]) : Integer.compare(num.intValue(), num2.intValue());
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$renderDay$7$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m21lambda$renderDay$7$comschedulewidgetMainActivity(int i, View view) {
+    /* renamed from: lam_renderDay_7$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m21_renderDay_7(int i, View view) {
         editLesson(this.sel, i);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$renderDay$8$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m22lambda$renderDay$8$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_renderDay_8$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m22_renderDay_8(View view) {
         editLesson(this.sel, -1);
     }
 
@@ -455,8 +456,9 @@ public class MainActivity extends Activity {
         this.list.addView(frameLayout, Ui.margins(this, Ui.lp(-1, Ui.dp(this, 78.0f)), 0.0f, 0.0f, 0.0f, 10.0f));
         WStyle wStyle = WStyle.get(this);
         LinearLayout linearLayout = new LinearLayout(this);
-        final int i3 = 0;
+        int i3 = 0;
         while (i3 < WStyle.NAMES.length) {
+            final int i3F = i3;
             boolean z = wStyle.theme == i3;
             if (z) {
                 str = "✓";
@@ -482,7 +484,7 @@ public class MainActivity extends Activity {
             text.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda17
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    MainActivity.this.m5lambda$addPreview$9$comschedulewidgetMainActivity(i3, view);
+                    MainActivity.this.m5_addPreview_9(i3F, view);
                 }
             });
             linearLayout.addView(text, Ui.margins(this, new LinearLayout.LayoutParams(0, Ui.dp(this, 40.0f), 1.0f), 0.0f, 0.0f, 6.0f, 0.0f));
@@ -492,20 +494,20 @@ public class MainActivity extends Activity {
         slider("Прозрачность фона", 30, 100, wStyle.alpha, "%", new IntConsumer() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda18
             @Override // java.util.function.IntConsumer
             public final void accept(int i4) {
-                MainActivity.this.m3lambda$addPreview$10$comschedulewidgetMainActivity(i4);
+                MainActivity.this.m3_addPreview_10(i4);
             }
         });
         slider("Размер текста", 80, 130, wStyle.scale, "%", new IntConsumer() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda19
             @Override // java.util.function.IntConsumer
             public final void accept(int i4) {
-                MainActivity.this.m4lambda$addPreview$11$comschedulewidgetMainActivity(i4);
+                MainActivity.this.m4_addPreview_11(i4);
             }
         });
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addPreview$9$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m5lambda$addPreview$9$comschedulewidgetMainActivity(int i, View view) {
+    /* renamed from: lam_addPreview_9$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m5_addPreview_9(int i, View view) {
         if (i == 5) {
             customColors();
             return;
@@ -516,14 +518,14 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addPreview$10$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m3lambda$addPreview$10$comschedulewidgetMainActivity(int i) {
+    /* renamed from: lam_addPreview_10$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m3_addPreview_10(int i) {
         WStyle.putAlpha(this, i);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addPreview$11$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m4lambda$addPreview$11$comschedulewidgetMainActivity(int i) {
+    /* renamed from: lam_addPreview_11$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m4_addPreview_11(int i) {
         WStyle.putScale(this, i);
     }
 
@@ -572,14 +574,14 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this, Ui.dialogTheme()).setTitle("Свои цвета виджета").setView(linearLayout).setPositiveButton("Применить", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda22
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m9lambda$customColors$12$comschedulewidgetMainActivity(editText, editText2, dialogInterface, i);
+                MainActivity.this.m9_customColors_12(editText, editText2, dialogInterface, i);
             }
         }).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$customColors$12$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m9lambda$customColors$12$comschedulewidgetMainActivity(EditText editText, EditText editText2, DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_customColors_12$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m9_customColors_12(EditText editText, EditText editText2, DialogInterface dialogInterface, int i) {
         WStyle.putCustom(this, WStyle.parseHex(editText.getText().toString(), -14795662), WStyle.parseHex(editText2.getText().toString(), -14003560));
         ScheduleWidget.updateAll(this);
         render();
@@ -606,7 +608,7 @@ public class MainActivity extends Activity {
                 pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda30
                     @Override // android.view.View.OnClickListener
                     public final void onClick(View view) {
-                        MainActivity.this.m0lambda$addNotifySettings$13$comschedulewidgetMainActivity(i3, view);
+                        MainActivity.this.m0_addNotifySettings_13(i3, view);
                     }
                 });
                 linearLayout.addView(pill, Ui.margins(this, Ui.lp(-2, -2), 0.0f, 0.0f, 8.0f, 0.0f));
@@ -620,7 +622,7 @@ public class MainActivity extends Activity {
                 r7.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda31
                     @Override // android.widget.CompoundButton.OnCheckedChangeListener
                     public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                        MainActivity.this.m1lambda$addNotifySettings$14$comschedulewidgetMainActivity(compoundButton, z);
+                        MainActivity.this.m1_addNotifySettings_14(compoundButton, z);
                     }
                 });
                 card.addView(r7, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 4.0f, 0.0f, 8.0f));
@@ -631,7 +633,7 @@ public class MainActivity extends Activity {
                 r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda32
                     @Override // android.widget.CompoundButton.OnCheckedChangeListener
                     public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                        MainActivity.this.m2lambda$addNotifySettings$15$comschedulewidgetMainActivity(compoundButton, z);
+                        MainActivity.this.m2_addNotifySettings_15(compoundButton, z);
                     }
                 });
                 card.addView(r0);
@@ -643,8 +645,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addNotifySettings$13$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m0lambda$addNotifySettings$13$comschedulewidgetMainActivity(int i, View view) {
+    /* renamed from: lam_addNotifySettings_13$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m0_addNotifySettings_13(int i, View view) {
         Notifier.ui(this).edit().putInt("remind", i).apply();
         askNotifyPermission();
         ScheduleWidget.updateAll(this);
@@ -652,8 +654,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addNotifySettings$14$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m1lambda$addNotifySettings$14$comschedulewidgetMainActivity(CompoundButton compoundButton, boolean z) {
+    /* renamed from: lam_addNotifySettings_14$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m1_addNotifySettings_14(CompoundButton compoundButton, boolean z) {
         Notifier.ui(this).edit().putBoolean("lunch_on", z).apply();
         if (z) {
             askNotifyPermission();
@@ -662,8 +664,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addNotifySettings$15$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m2lambda$addNotifySettings$15$comschedulewidgetMainActivity(CompoundButton compoundButton, boolean z) {
+    /* renamed from: lam_addNotifySettings_15$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m2_addNotifySettings_15(CompoundButton compoundButton, boolean z) {
         Notifier.ui(this).edit().putBoolean("dnd", z).apply();
         NotificationManager notificationManager = (NotificationManager) getSystemService("notification");
         if (z && !notificationManager.isNotificationPolicyAccessGranted()) {
@@ -686,7 +688,7 @@ public class MainActivity extends Activity {
         pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda20
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m6lambda$addTools$16$comschedulewidgetMainActivity(view);
+                MainActivity.this.m6_addTools_16(view);
             }
         });
         card.addView(pill, Ui.lp(-1, -2));
@@ -694,7 +696,7 @@ public class MainActivity extends Activity {
         pill2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda21
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m7lambda$addTools$17$comschedulewidgetMainActivity(view);
+                MainActivity.this.m7_addTools_17(view);
             }
         });
         card.addView(pill2, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 8.0f, 0.0f, 0.0f));
@@ -703,14 +705,14 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addTools$16$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m6lambda$addTools$16$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_addTools_16$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m6_addTools_16(View view) {
         startActivity(new Intent(this, (Class<?>) TimesActivity.class).putExtra("dow", this.sel));
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$addTools$17$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m7lambda$addTools$17$comschedulewidgetMainActivity(View view) {
+    /* renamed from: lam_addTools_17$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m7_addTools_17(View view) {
         vacationList();
     }
 
@@ -720,14 +722,14 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this, Ui.dialogTheme()).setTitle(Schedule.DAY_FULL[this.sel] + ", " + dateLabel).setItems(new String[]{"Сокращённый день (" + dateLabel + ")", "Выходной или каникулы (период)…", "Мои выходные и каникулы…", "Сбросить все замены на " + dateLabel}, new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda33
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m24lambda$specialDay$18$comschedulewidgetMainActivity(nextDate, dialogInterface, i);
+                MainActivity.this.m24_specialDay_18(nextDate, dialogInterface, i);
             }
         }).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$specialDay$18$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m24lambda$specialDay$18$comschedulewidgetMainActivity(Calendar calendar, DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_specialDay_18$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m24_specialDay_18(Calendar calendar, DialogInterface dialogInterface, int i) {
         if (i != 0) {
             if (i != 1) {
                 if (i != 2) {
@@ -763,14 +765,14 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this, Ui.dialogTheme()).setTitle("Сокращённый день · " + Schedule.dateLabel(calendar)).setMessage("Только на эту дату. Начало — как у первого урока, лишние уроки отменятся.").setView(linearLayout).setPositiveButton("Применить", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda8
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m23lambda$shortDay$19$comschedulewidgetMainActivity(forDate, num, num2, num3, calendar, dialogInterface, i);
+                MainActivity.this.m23_shortDay_19(forDate, num, num2, num3, calendar, dialogInterface, i);
             }
         }).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$shortDay$19$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m23lambda$shortDay$19$comschedulewidgetMainActivity(List list, EditText editText, EditText editText2, EditText editText3, Calendar calendar, DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_shortDay_19$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m23_shortDay_19(List list, EditText editText, EditText editText2, EditText editText3, Calendar calendar, DialogInterface dialogInterface, int i) {
         try {
             int max = Math.max(1, Math.min(list.size(), Integer.parseInt(editText.getText().toString().trim())));
             int parseInt = Integer.parseInt(editText2.getText().toString().trim());
@@ -821,20 +823,20 @@ public class MainActivity extends Activity {
         final Runnable runnable = new Runnable() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda26
             @Override // java.lang.Runnable
             public final void run() {
-                MainActivity.lambda$vacationDialog$20(pill, calendarArr, pill2);
+                MainActivity.lam_vacationDialog_20(pill, calendarArr, pill2);
             }
         };
         runnable.run();
         pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda27
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m25lambda$vacationDialog$22$comschedulewidgetMainActivity(calendarArr, runnable, view);
+                MainActivity.this.m25_vacationDialog_22(calendarArr, runnable, view);
             }
         });
         pill2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda28
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m26lambda$vacationDialog$24$comschedulewidgetMainActivity(calendarArr, runnable, view);
+                MainActivity.this.m26_vacationDialog_24(calendarArr, runnable, view);
             }
         });
         linearLayout.addView(pill, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 12.0f, 0.0f, 0.0f));
@@ -842,30 +844,30 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this, Ui.dialogTheme()).setTitle("Дни без уроков").setView(linearLayout).setPositiveButton("Сохранить", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda29
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m27lambda$vacationDialog$25$comschedulewidgetMainActivity(calendarArr, editText, dialogInterface, i);
+                MainActivity.this.m27_vacationDialog_25(calendarArr, editText, dialogInterface, i);
             }
         }).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$vacationDialog$20(TextView textView, Calendar[] calendarArr, TextView textView2) {
+    public static /* synthetic */ void lam_vacationDialog_20(TextView textView, Calendar[] calendarArr, TextView textView2) {
         textView.setText("С: " + Schedule.dateLabel(calendarArr[0]));
         textView2.setText("По: " + Schedule.dateLabel(calendarArr[1]));
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$vacationDialog$22$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m25lambda$vacationDialog$22$comschedulewidgetMainActivity(final Calendar[] calendarArr, final Runnable runnable, View view) {
+    /* renamed from: lam_vacationDialog_22$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m25_vacationDialog_22(final Calendar[] calendarArr, final Runnable runnable, View view) {
         new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda35
             @Override // android.app.DatePickerDialog.OnDateSetListener
             public final void onDateSet(DatePicker datePicker, int i, int i2, int i3) {
-                MainActivity.lambda$vacationDialog$21(calendarArr, runnable, datePicker, i, i2, i3);
+                MainActivity.lam_vacationDialog_21(calendarArr, runnable, datePicker, i, i2, i3);
             }
         }, calendarArr[0].get(1), calendarArr[0].get(2), calendarArr[0].get(5)).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$vacationDialog$21(Calendar[] calendarArr, Runnable runnable, DatePicker datePicker, int i, int i2, int i3) {
+    public static /* synthetic */ void lam_vacationDialog_21(Calendar[] calendarArr, Runnable runnable, DatePicker datePicker, int i, int i2, int i3) {
         calendarArr[0].set(i, i2, i3);
         if (calendarArr[1].before(calendarArr[0])) {
             calendarArr[1] = (Calendar) calendarArr[0].clone();
@@ -874,25 +876,25 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$vacationDialog$24$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m26lambda$vacationDialog$24$comschedulewidgetMainActivity(final Calendar[] calendarArr, final Runnable runnable, View view) {
+    /* renamed from: lam_vacationDialog_24$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m26_vacationDialog_24(final Calendar[] calendarArr, final Runnable runnable, View view) {
         new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda36
             @Override // android.app.DatePickerDialog.OnDateSetListener
             public final void onDateSet(DatePicker datePicker, int i, int i2, int i3) {
-                MainActivity.lambda$vacationDialog$23(calendarArr, runnable, datePicker, i, i2, i3);
+                MainActivity.lam_vacationDialog_23(calendarArr, runnable, datePicker, i, i2, i3);
             }
         }, calendarArr[1].get(1), calendarArr[1].get(2), calendarArr[1].get(5)).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$vacationDialog$23(Calendar[] calendarArr, Runnable runnable, DatePicker datePicker, int i, int i2, int i3) {
+    public static /* synthetic */ void lam_vacationDialog_23(Calendar[] calendarArr, Runnable runnable, DatePicker datePicker, int i, int i2, int i3) {
         calendarArr[1].set(i, i2, i3);
         runnable.run();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$vacationDialog$25$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m27lambda$vacationDialog$25$comschedulewidgetMainActivity(Calendar[] calendarArr, EditText editText, DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_vacationDialog_25$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m27_vacationDialog_25(Calendar[] calendarArr, EditText editText, DialogInterface dialogInterface, int i) {
         Schedule.addVacation(this, calendarArr[0], calendarArr[1], editText.getText().toString().trim());
         changed();
     }
@@ -902,7 +904,7 @@ public class MainActivity extends Activity {
         AlertDialog.Builder negativeButton = new AlertDialog.Builder(this, Ui.dialogTheme()).setPositiveButton("＋ Добавить", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda24
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
-                MainActivity.this.m28lambda$vacationList$26$comschedulewidgetMainActivity(dialogInterface, i);
+                MainActivity.this.m28_vacationList_26(dialogInterface, i);
             }
         }).setNegativeButton("Закрыть", (DialogInterface.OnClickListener) null);
         if (vacations.isEmpty()) {
@@ -917,7 +919,7 @@ public class MainActivity extends Activity {
             negativeButton.setTitle("Нажмите, чтобы удалить").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda25
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i2) {
-                    MainActivity.this.m29lambda$vacationList$27$comschedulewidgetMainActivity(dialogInterface, i2);
+                    MainActivity.this.m29_vacationList_27(dialogInterface, i2);
                 }
             });
         }
@@ -925,14 +927,14 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$vacationList$26$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m28lambda$vacationList$26$comschedulewidgetMainActivity(DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_vacationList_26$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m28_vacationList_26(DialogInterface dialogInterface, int i) {
         vacationDialog(Calendar.getInstance());
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$vacationList$27$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m29lambda$vacationList$27$comschedulewidgetMainActivity(DialogInterface dialogInterface, int i) {
+    /* renamed from: lam_vacationList_27$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m29_vacationList_27(DialogInterface dialogInterface, int i) {
         Schedule.removeVacation(this, i);
         changed();
     }
@@ -1028,7 +1030,7 @@ public class MainActivity extends Activity {
         autoCompleteTextView.setOnItemClickListener(new AdapterView.OnItemClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda10
             @Override // android.widget.AdapterView.OnItemClickListener
             public final void onItemClick(AdapterView adapterView, View view, int i13, long j) {
-                MainActivity.this.m10lambda$editLesson$28$comschedulewidgetMainActivity(editText, autoCompleteTextView, adapterView, view, i13, j);
+                MainActivity.this.m10_editLesson_28(editText, autoCompleteTextView, adapterView, view, i13, j);
             }
         });
         final TextView pill = Ui.pill(this, "", Ui.CARD_RUN, Ui.ACCENT_TEXT);
@@ -1036,20 +1038,20 @@ public class MainActivity extends Activity {
         final Runnable runnable = new Runnable() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda11
             @Override // java.lang.Runnable
             public final void run() {
-                MainActivity.lambda$editLesson$29(pill, iArr2, pill2);
+                MainActivity.lam_editLesson_29(pill, iArr2, pill2);
             }
         };
         runnable.run();
         pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda12
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m11lambda$editLesson$31$comschedulewidgetMainActivity(iArr2, runnable, view);
+                MainActivity.this.m11_editLesson_31(iArr2, runnable, view);
             }
         });
         pill2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda13
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.m12lambda$editLesson$33$comschedulewidgetMainActivity(iArr2, runnable, view);
+                MainActivity.this.m12_editLesson_33(iArr2, runnable, view);
             }
         });
         LinearLayout linearLayout2 = new LinearLayout(this);
@@ -1072,45 +1074,45 @@ public class MainActivity extends Activity {
         AlertDialog.Builder positiveButton = new AlertDialog.Builder(this, Ui.dialogTheme()).setTitle(z ? "Новый урок · " + Schedule.DAY_FULL[i] : "Изменить урок").setView(linearLayout).setPositiveButton("Сохранить", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda14
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i14) {
-                MainActivity.this.m13lambda$editLesson$34$comschedulewidgetMainActivity(autoCompleteTextView, z2, iArr2, editText, radioButton2, baseName, nextDate, i13, i, dialogInterface, i14);
+                MainActivity.this.m13_editLesson_34(autoCompleteTextView, z2, iArr2, editText, radioButton2, baseName, nextDate, i13, i, dialogInterface, i14);
             }
         });
         if (!effective.isEmpty()) {
             positiveButton.setNeutralButton("Убрать урок", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda15
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i14) {
-                    MainActivity.this.m14lambda$editLesson$35$comschedulewidgetMainActivity(radioButton2, nextDate, i13, i, dialogInterface, i14);
+                    MainActivity.this.m14_editLesson_35(radioButton2, nextDate, i13, i, dialogInterface, i14);
                 }
             });
         }
         positiveButton.setNegativeButton(hasOverride ? "Как в расписании" : "Отмена", new DialogInterface.OnClickListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda16
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i14) {
-                MainActivity.this.m15lambda$editLesson$36$comschedulewidgetMainActivity(hasOverride, nextDate, i13, dialogInterface, i14);
+                MainActivity.this.m15_editLesson_36(hasOverride, nextDate, i13, dialogInterface, i14);
             }
         });
         positiveButton.show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$28$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m10lambda$editLesson$28$comschedulewidgetMainActivity(EditText editText, AutoCompleteTextView autoCompleteTextView, AdapterView adapterView, View view, int i, long j) {
+    /* renamed from: lam_editLesson_28$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m10_editLesson_28(EditText editText, AutoCompleteTextView autoCompleteTextView, AdapterView adapterView, View view, int i, long j) {
         editText.setText(Schedule.room(this, autoCompleteTextView.getText().toString()));
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$editLesson$29(TextView textView, int[] iArr, TextView textView2) {
+    public static /* synthetic */ void lam_editLesson_29(TextView textView, int[] iArr, TextView textView2) {
         textView.setText("Начало  " + Schedule.hm(iArr[0]));
         textView2.setText("Конец  " + Schedule.hm(iArr[1]));
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$31$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m11lambda$editLesson$31$comschedulewidgetMainActivity(final int[] iArr, final Runnable runnable, View view) {
+    /* renamed from: lam_editLesson_31$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m11_editLesson_31(final int[] iArr, final Runnable runnable, View view) {
         TimePickerDialog.OnTimeSetListener onTimeSetListener = new TimePickerDialog.OnTimeSetListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda9
             @Override // android.app.TimePickerDialog.OnTimeSetListener
             public final void onTimeSet(TimePicker timePicker, int i, int i2) {
-                MainActivity.lambda$editLesson$30(iArr, runnable, timePicker, i, i2);
+                MainActivity.lam_editLesson_30(iArr, runnable, timePicker, i, i2);
             }
         };
         int i = iArr[0];
@@ -1118,7 +1120,7 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$editLesson$30(int[] iArr, Runnable runnable, TimePicker timePicker, int i, int i2) {
+    public static /* synthetic */ void lam_editLesson_30(int[] iArr, Runnable runnable, TimePicker timePicker, int i, int i2) {
         int max = Math.max(5, iArr[1] - iArr[0]);
         int i3 = (i * 60) + i2;
         iArr[0] = i3;
@@ -1127,25 +1129,25 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$33$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m12lambda$editLesson$33$comschedulewidgetMainActivity(final int[] iArr, final Runnable runnable, View view) {
+    /* renamed from: lam_editLesson_33$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m12_editLesson_33(final int[] iArr, final Runnable runnable, View view) {
         new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() { // from class: com.schedulewidget.MainActivity$$ExternalSyntheticLambda34
             @Override // android.app.TimePickerDialog.OnTimeSetListener
             public final void onTimeSet(TimePicker timePicker, int i, int i2) {
-                MainActivity.lambda$editLesson$32(iArr, runnable, timePicker, i, i2);
+                MainActivity.lam_editLesson_32(iArr, runnable, timePicker, i, i2);
             }
         }, Math.min(23, iArr[1] / 60), iArr[1] % 60, true).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    public static /* synthetic */ void lambda$editLesson$32(int[] iArr, Runnable runnable, TimePicker timePicker, int i, int i2) {
+    public static /* synthetic */ void lam_editLesson_32(int[] iArr, Runnable runnable, TimePicker timePicker, int i, int i2) {
         iArr[1] = (i * 60) + i2;
         runnable.run();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$34$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m13lambda$editLesson$34$comschedulewidgetMainActivity(AutoCompleteTextView autoCompleteTextView, boolean z, int[] iArr, EditText editText, RadioButton radioButton, String str, Calendar calendar, int i, int i2, DialogInterface dialogInterface, int i3) {
+    /* renamed from: lam_editLesson_34$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m13_editLesson_34(AutoCompleteTextView autoCompleteTextView, boolean z, int[] iArr, EditText editText, RadioButton radioButton, String str, Calendar calendar, int i, int i2, DialogInterface dialogInterface, int i3) {
         String trim = autoCompleteTextView.getText().toString().trim();
         if (trim.isEmpty() && z) {
             Toast.makeText(this, "Введите название урока", 0).show();
@@ -1180,8 +1182,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$35$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m14lambda$editLesson$35$comschedulewidgetMainActivity(RadioButton radioButton, Calendar calendar, int i, int i2, DialogInterface dialogInterface, int i3) {
+    /* renamed from: lam_editLesson_35$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m14_editLesson_35(RadioButton radioButton, Calendar calendar, int i, int i2, DialogInterface dialogInterface, int i3) {
         if (radioButton.isChecked()) {
             Schedule.setOverride(this, calendar, i, "");
         } else {
@@ -1192,8 +1194,8 @@ public class MainActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editLesson$36$com-schedulewidget-MainActivity, reason: not valid java name */
-    public /* synthetic */ void m15lambda$editLesson$36$comschedulewidgetMainActivity(boolean z, Calendar calendar, int i, DialogInterface dialogInterface, int i2) {
+    /* renamed from: lam_editLesson_36$com-schedulewidget-MainActivity, reason: not valid java name */
+    public /* synthetic */ void m15_editLesson_36(boolean z, Calendar calendar, int i, DialogInterface dialogInterface, int i2) {
         if (z) {
             Schedule.clearOverride(this, calendar, i);
             changed();

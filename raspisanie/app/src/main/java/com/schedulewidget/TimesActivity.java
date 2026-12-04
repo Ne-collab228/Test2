@@ -48,7 +48,7 @@ public class TimesActivity extends Activity {
         text.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda0
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                TimesActivity.this.m34lambda$onCreate$0$comschedulewidgetTimesActivity(view);
+                TimesActivity.this.m34_onCreate_0(view);
             }
         });
         text.setPadding(0, 0, Ui.dp(this, 16.0f), 0);
@@ -74,7 +74,7 @@ public class TimesActivity extends Activity {
         radioGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda1
             @Override // android.widget.RadioGroup.OnCheckedChangeListener
             public final void onCheckedChanged(RadioGroup radioGroup2, int i) {
-                TimesActivity.this.m35lambda$onCreate$1$comschedulewidgetTimesActivity(radioGroup2, i);
+                TimesActivity.this.m35_onCreate_1(radioGroup2, i);
             }
         });
         card.addView(radioGroup);
@@ -93,7 +93,7 @@ public class TimesActivity extends Activity {
         this.firstEt.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda2
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                TimesActivity.this.m37lambda$onCreate$3$comschedulewidgetTimesActivity(view);
+                TimesActivity.this.m37_onCreate_3(view);
             }
         });
         this.durEt = field(linearLayout5, "Урок, мин", "40");
@@ -107,7 +107,7 @@ public class TimesActivity extends Activity {
             pill.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda3
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    TimesActivity.this.m38lambda$onCreate$4$comschedulewidgetTimesActivity(i2, view);
+                    TimesActivity.this.m38_onCreate_4(i2, view);
                 }
             });
             linearLayout6.addView(pill, Ui.margins(this, Ui.lp(-2, -2), 0.0f, 0.0f, 8.0f, 0.0f));
@@ -117,7 +117,7 @@ public class TimesActivity extends Activity {
         pill2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda4
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                TimesActivity.this.m39lambda$onCreate$5$comschedulewidgetTimesActivity(view);
+                TimesActivity.this.m39_onCreate_5(view);
             }
         });
         card2.addView(pill2, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 14.0f, 0.0f, 0.0f));
@@ -132,7 +132,7 @@ public class TimesActivity extends Activity {
         pill3.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda5
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                TimesActivity.this.m40lambda$onCreate$6$comschedulewidgetTimesActivity(view);
+                TimesActivity.this.m40_onCreate_6(view);
             }
         });
         linearLayout4.addView(this.reset, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 8.0f, 0.0f, 0.0f));
@@ -144,50 +144,50 @@ public class TimesActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$0$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m34lambda$onCreate$0$comschedulewidgetTimesActivity(View view) {
+    /* renamed from: lam_onCreate_0$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m34_onCreate_0(View view) {
         finish();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$1$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m35lambda$onCreate$1$comschedulewidgetTimesActivity(RadioGroup radioGroup, int i) {
+    /* renamed from: lam_onCreate_1$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m35_onCreate_1(RadioGroup radioGroup, int i) {
         fill();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$3$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m37lambda$onCreate$3$comschedulewidgetTimesActivity(View view) {
+    /* renamed from: lam_onCreate_3$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m37_onCreate_3(View view) {
         int i = Schedule.timesFor(this, date())[0][0];
         new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda10
             @Override // android.app.TimePickerDialog.OnTimeSetListener
             public final void onTimeSet(TimePicker timePicker, int i2, int i3) {
-                TimesActivity.this.m36lambda$onCreate$2$comschedulewidgetTimesActivity(timePicker, i2, i3);
+                TimesActivity.this.m36_onCreate_2(timePicker, i2, i3);
             }
         }, i / 60, i % 60, true).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$2$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m36lambda$onCreate$2$comschedulewidgetTimesActivity(TimePicker timePicker, int i, int i2) {
+    /* renamed from: lam_onCreate_2$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m36_onCreate_2(TimePicker timePicker, int i, int i2) {
         this.firstEt.setText(Schedule.hm((i * 60) + i2));
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$4$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m38lambda$onCreate$4$comschedulewidgetTimesActivity(int i, View view) {
+    /* renamed from: lam_onCreate_4$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m38_onCreate_4(int i, View view) {
         this.durEt.setText("" + i);
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$5$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m39lambda$onCreate$5$comschedulewidgetTimesActivity(View view) {
+    /* renamed from: lam_onCreate_5$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m39_onCreate_5(View view) {
         applyQuick();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$onCreate$6$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m40lambda$onCreate$6$comschedulewidgetTimesActivity(View view) {
+    /* renamed from: lam_onCreate_6$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m40_onCreate_6(View view) {
         if (once()) {
             Schedule.clearTimesOverride(this, date());
         } else {
@@ -270,32 +270,30 @@ public class TimesActivity extends Activity {
     void fill() {
         int i;
         String str;
-        ?? r3;
         String str2;
         Calendar date = date();
         String str3 = Schedule.DAY_ACC[this.sel] + ", " + Schedule.dateLabel(date);
         this.chips.removeAllViews();
         int dowOf = Schedule.dowOf(Calendar.getInstance());
-        final int i2 = 0;
+        int i2 = 0;
         while (true) {
             i = 17;
             str = "";
-            r3 = 1;
             boolean z = true;
             if (i2 >= 6) {
                 break;
             }
-            ?? r0 = i2 == this.sel;
+            boolean r0 = i2 == this.sel;
             Calendar nextDate = Schedule.nextDate(i2);
             boolean hasTimesOverride = Schedule.hasTimesOverride(this, nextDate);
-            ?? linearLayout = new LinearLayout(this);
+            LinearLayout linearLayout = new LinearLayout(this);
             linearLayout.setOrientation(1);
             linearLayout.setGravity(17);
             linearLayout.setPadding(0, Ui.dp(this, 8.0f), 0, Ui.dp(this, 8.0f));
-            linearLayout.setBackground(Ui.round(this, r0 != false ? Ui.ACCENT : Ui.CARD, 14.0f));
-            TextView text = Ui.text(this, Schedule.DAY_SHORT[i2] + (hasTimesOverride ? " •" : ""), 13.0f, r0 != false ? -1 : hasTimesOverride ? -2065664 : Ui.TEXT, true);
+            linearLayout.setBackground(Ui.round(this, r0 ? Ui.ACCENT : Ui.CARD, 14.0f));
+            TextView text = Ui.text(this, Schedule.DAY_SHORT[i2] + (hasTimesOverride ? " •" : ""), 13.0f, r0 ? -1 : hasTimesOverride ? -2065664 : Ui.TEXT, true);
             String str4 = "" + nextDate.get(5);
-            int i3 = r0 != false ? -855638017 : Ui.MUTED;
+            int i3 = r0 ? -855638017 : Ui.MUTED;
             if (i2 != dowOf) {
                 z = false;
             }
@@ -304,10 +302,11 @@ public class TimesActivity extends Activity {
             text2.setGravity(17);
             linearLayout.addView(text);
             linearLayout.addView(text2);
+            final int i2F = i2;
             linearLayout.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda8
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    TimesActivity.this.m32lambda$fill$7$comschedulewidgetTimesActivity(i2, view);
+                    TimesActivity.this.m32_fill_7(i2F, view);
                 }
             });
             this.chips.addView(linearLayout, Ui.margins(this, new LinearLayout.LayoutParams(0, -2, 1.0f), 3.0f, 0.0f, 3.0f, 0.0f));
@@ -333,45 +332,42 @@ public class TimesActivity extends Activity {
         editText.setText(append.append(iArr[1] - iArr[0]).toString());
         this.brkEt.setText("" + Math.max(0, current[2][0] - current[1][1]));
         this.rows.removeAllViews();
-        final int i4 = 0;
+        int i4 = 0;
         while (i4 < 8) {
-            ?? linearLayout2 = new LinearLayout(this);
+            LinearLayout linearLayout2 = new LinearLayout(this);
             linearLayout2.setGravity(16);
             linearLayout2.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 12.0f), Ui.dp(this, 14.0f), Ui.dp(this, 12.0f));
             linearLayout2.setBackground(Ui.round(this, Ui.CARD, 14.0f));
-            TextView text3 = Ui.text(this, str + i4, 15.0f, -1, r3);
+            TextView text3 = Ui.text(this, str + i4, 15.0f, -1, true);
             text3.setGravity(i);
             text3.setBackground(Ui.round(this, Ui.ACCENT, 12.0f));
             linearLayout2.addView(text3, new LinearLayout.LayoutParams(Ui.dp(this, 32.0f), Ui.dp(this, 32.0f)));
-            ?? r21 = r3;
-            linearLayout2.addView(Ui.text(this, Schedule.hm(current[i4][0]) + " – " + Schedule.hm(current[i4][r3]), 17.0f, Ui.TEXT, r3), Ui.margins(this, new LinearLayout.LayoutParams(0, -2, 1.0f), 14.0f, 0.0f, 0.0f, 0.0f));
+            linearLayout2.addView(Ui.text(this, Schedule.hm(current[i4][0]) + " – " + Schedule.hm(current[i4][1]), 17.0f, Ui.TEXT, true), Ui.margins(this, new LinearLayout.LayoutParams(0, -2, 1.0f), 14.0f, 0.0f, 0.0f, 0.0f));
             StringBuilder sb = new StringBuilder();
             int[] iArr2 = current[i4];
-            linearLayout2.addView(Ui.text(this, sb.append(iArr2[r21 == true ? 1 : 0] - iArr2[0]).append(" мин").toString(), 12.0f, Ui.MUTED, false));
+            linearLayout2.addView(Ui.text(this, sb.append(iArr2[1] - iArr2[0]).append(" мин").toString(), 12.0f, Ui.MUTED, false));
+            final int i4F = i4;
             linearLayout2.setOnClickListener(new View.OnClickListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda9
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
-                    TimesActivity.this.m33lambda$fill$8$comschedulewidgetTimesActivity(i4, view);
+                    TimesActivity.this.m33_fill_8(i4F, view);
                 }
             });
             this.rows.addView(linearLayout2, Ui.margins(this, Ui.lp(-1, -2), 0.0f, 0.0f, 0.0f, 6.0f));
             i4++;
-            str = str;
-            i = i;
-            r3 = r21 == true ? 1 : 0;
         }
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$fill$7$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m32lambda$fill$7$comschedulewidgetTimesActivity(int i, View view) {
+    /* renamed from: lam_fill_7$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m32_fill_7(int i, View view) {
         this.sel = i;
         fill();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$fill$8$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m33lambda$fill$8$comschedulewidgetTimesActivity(int i, View view) {
+    /* renamed from: lam_fill_8$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m33_fill_8(int i, View view) {
         editRow(i);
     }
 
@@ -381,7 +377,7 @@ public class TimesActivity extends Activity {
         TimePickerDialog.OnTimeSetListener onTimeSetListener = new TimePickerDialog.OnTimeSetListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda6
             @Override // android.app.TimePickerDialog.OnTimeSetListener
             public final void onTimeSet(TimePicker timePicker, int i2, int i3) {
-                TimesActivity.this.m30lambda$editRow$10$comschedulewidgetTimesActivity(current, i, timePicker, i2, i3);
+                TimesActivity.this.m30_editRow_10(current, i, timePicker, i2, i3);
             }
         };
         int i2 = current[i][0];
@@ -389,20 +385,20 @@ public class TimesActivity extends Activity {
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editRow$10$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m30lambda$editRow$10$comschedulewidgetTimesActivity(final int[][] iArr, final int i, TimePicker timePicker, int i2, int i3) {
+    /* renamed from: lam_editRow_10$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m30_editRow_10(final int[][] iArr, final int i, TimePicker timePicker, int i2, int i3) {
         final int i4 = (i2 * 60) + i3;
         new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() { // from class: com.schedulewidget.TimesActivity$$ExternalSyntheticLambda7
             @Override // android.app.TimePickerDialog.OnTimeSetListener
             public final void onTimeSet(TimePicker timePicker2, int i5, int i6) {
-                TimesActivity.this.m31lambda$editRow$9$comschedulewidgetTimesActivity(i4, iArr, i, timePicker2, i5, i6);
+                TimesActivity.this.m31_editRow_9(i4, iArr, i, timePicker2, i5, i6);
             }
         }, Math.min(23, iArr[i][1] / 60), iArr[i][1] % 60, true).show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
-    /* renamed from: lambda$editRow$9$com-schedulewidget-TimesActivity, reason: not valid java name */
-    public /* synthetic */ void m31lambda$editRow$9$comschedulewidgetTimesActivity(int i, int[][] iArr, int i2, TimePicker timePicker, int i3, int i4) {
+    /* renamed from: lam_editRow_9$com-schedulewidget-TimesActivity, reason: not valid java name */
+    public /* synthetic */ void m31_editRow_9(int i, int[][] iArr, int i2, TimePicker timePicker, int i3, int i4) {
         int i5 = (i3 * 60) + i4;
         if (i5 <= i) {
             Toast.makeText(this, "Конец должен быть позже начала", 0).show();
