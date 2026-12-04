@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| Ветка | `ccr-158e6964-kdrr6r` |
+| Ветка | `device-info-draft` |
 | Репозиторий | `ne-collab228/test2` |
 | Проект | **Device Info** — нативное Android-приложение (Java, без внешних библиотек) с информацией об устройстве в стиле AIDA64, целевой телефон Honor X6c (папка [`deviceinfo_android/`](deviceinfo_android/)); рядом — Python-прототип AIDA Py ([`aida_py/`](aida_py/)). Также в ветке лежит игра «Дурак» (папка [`durak/`](durak/)) из общей истории |
 | За что отвечает | Рабочая ветка сессии Claude Code: порт AIDA Py на нативный Android, тесты на имитации Honor X6c (Robolectric) |
@@ -11,7 +11,7 @@
 ## Связанные ветки
 
 * `aida-py-research` — ответвление от общего коммита `31c6ef9` (перенос наброска AIDA Py); оттуда взяты исследования `cpu.md`, `battery.md`, `gpu.md` (файлы идентичны).
-* `claude/pydroid-aida-app-37yr9b` — источник исходного наброска `aida_py.py` (общей истории нет).
+* `aida-py-prototype` — источник исходного наброска `aida_py.py` (общей истории нет).
 * `device-info-app-honor-x6c` — продолжение этой ветки: содержит все её коммиты плюс новые (версия 1.0.25: сводка и аномалии в отчётах, ток и CPU по минутам).
 * `device-info-research-honor-x6c` — документы о тестах Device Info на имитации и о настоящем Honor X6c (`tests.md`); общий предок — `31c6ef9`.
 * `ccr-e3f13c22-uk8tce`, `claude/apk-cloud-collection-wrqciv` — ветки с игрой «Дурак»; общий предок со всеми — `44974bb`.
