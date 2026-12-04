@@ -48,6 +48,11 @@ public final class HourlyReport {
     static int n; static double sumMa, minMa = Double.NaN, maxMa = Double.NaN;
     static int nLoad; static double sumLoad, maxLoad = Double.NaN;
     static double minT = Double.NaN, maxT = Double.NaN;
+    /** Ряд по минутам при включённом экране: {минута (мс/60000), замеров, сумма мА, макс мА, замеров CPU, сумма CPU, макс CPU, макс °C}. */
+    static final List<double[]> mins = new ArrayList<>();
+    static final int MAX_MINS = 240, SHOW_MINS = 60;
+    /** Кто будил за период (строка из extras) — для сводки вверху. */
+    static String wakers;
     private static Boolean lastScreen, lastPlugged, lastAudio;
     private static boolean loaded;
     /** Время последнего события и накопленное за период: экран включён, на зарядке, на зарядке с экраном. */
@@ -76,6 +81,7 @@ public final class HourlyReport {
         n = 0; sumMa = 0; minMa = Double.NaN; maxMa = Double.NaN;
         nLoad = 0; sumLoad = 0; maxLoad = Double.NaN;
         minT = Double.NaN; maxT = Double.NaN;
+        mins.clear(); wakers = null;
         screenMs = 0; chargeMs = 0; chargeOnMs = 0; ticks = 0;
         lastEvWall = wall;
         IdleNet.resetPeriod(el);
@@ -115,6 +121,7 @@ public final class HourlyReport {
         try { apps = WakeCauses.query(ctx, from, wall); } catch (Throwable ignored) { }
         if (apps == null) w.append("Кто будил: нет доступа к истории использования (Device Info → Энергия → «Дать доступ»)\n");
         else w.append(WakeCauses.chart(apps, 8).line()).append('\n');
+        if (apps != null && period) synchronized (HourlyReport.class) { wakers = WakeCauses.chart(apps, 3).line(); }
         sb.append("\n[Почему не спал / кто будил]\n").append(w);
         return sb.toString();
     }
@@ -138,6 +145,32 @@ public final class HourlyReport {
         return Util.f("замеров мало (%d из ~%d): похоже, система приостанавливала приложение (режим экономии?). "
                 + "Помогает: Настройки → Батарея → Запуск приложений → Device Info → вручную, включить работу в фоне.", ticks, expected);
     }
+
+    /** Поминутный ряд: последние SHOW_MINS минут при включённом экране; null — замеров не было. */
+    private static String seriesText() {
+        if (mins.isEmpty()) return null;
+        StringBuilder b = new StringBuilder();
+        int from = Math.max(0, mins.size() - SHOW_MINS);
+        if (from > 0) b.append("(показаны последние ").append(SHOW_MINS).append(" из ").append(mins.size()).append(" минут)\n");
+        for (int i = from; i < mins.size(); i++) {
+            double[] m = mins.get(i);
+            b.append(hm((long) m[0] * 60_000L)).append("  ");
+            if (m[1] > 0) b.append(Util.f("ток %.0f (макс %.0f) мА", m[2] / m[1], m[3])); else b.append("ток —");
+            if (m[4] > 0) b.append(Util.f(" · CPU %.0f %% (макс %.0f %%)", m[5] / m[4], m[6]));
+            if (!Double.isNaN(m[7])) b.append(Util.f(" · %.1f °C", m[7]));
+            b.append('\n');
+        }
+        return b.toString();
+    }
+
+    /** Время (мс) минуты с наибольшим значением в колонке col ряда; -1 — нет данных. */
+    private static long peak(int col) {
+        long best = -1; double v = Double.NEGATIVE_INFINITY;
+        for (double[] m : mins) if (!Double.isNaN(m[col]) && m[col] > v) { v = m[col]; best = (long) m[0] * 60_000L; }
+        return best;
+    }
+
+    private static String at(long wall) { return wall < 0 ? "" : " в " + hm(wall); }
 
     private static String hm(long wall) { return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(wall)); }
 
@@ -183,6 +216,21 @@ public final class HourlyReport {
             maxLoad = Double.isNaN(maxLoad) ? loadPct : Math.max(maxLoad, loadPct);
         }
         temp(tempC);
+        addMinute(System.currentTimeMillis(), drainMa, loadPct, tempC);
+    }
+
+    /** Добавить замер в поминутный ряд. */
+    static synchronized void addMinute(long wall, double ma, double load, double tempC) {
+        double m = Math.floor(wall / 60_000.0);
+        double[] b = mins.isEmpty() ? null : mins.get(mins.size() - 1);
+        if (b == null || b[0] != m) {
+            b = new double[]{m, 0, 0, Double.NaN, 0, 0, Double.NaN, Double.NaN};
+            mins.add(b);
+            if (mins.size() > MAX_MINS) mins.remove(0);
+        }
+        if (!Double.isNaN(ma) && ma > 0 && ma < 8000) { b[1]++; b[2] += ma; b[3] = Double.isNaN(b[3]) ? ma : Math.max(b[3], ma); }
+        if (!Double.isNaN(load)) { b[4]++; b[5] += load; b[6] = Double.isNaN(b[6]) ? load : Math.max(b[6], load); }
+        if (!Double.isNaN(tempC) && tempC > -20 && tempC < 90) b[7] = Double.isNaN(b[7]) ? tempC : Math.max(b[7], tempC);
     }
 
     /** Замер из службы: ток, последняя загрузка CPU (если свежая), температура батареи. */
@@ -225,6 +273,9 @@ public final class HourlyReport {
         if (failSince > 0)
             sb.append("Не удавалось отправить с ").append(hm(failSince)).append(failErr != null ? " (" + failErr + ")" : "")
                     .append(" — здесь весь период\n");
+        final int sumPos = sb.length();
+        final List<String> an = new ArrayList<>();
+        final StringBuilder sm = new StringBuilder();
         if (s != null) {
             double[] now = snapshot(s, el, upt, lvl);
             double[] b0 = base != null && base.length == now.length ? base : new double[now.length];
@@ -232,6 +283,21 @@ public final class HourlyReport {
             double offMs = Math.max(0, now[0] - b0[0]), offPct = Math.max(0, now[1] - b0[1]), offAw = Math.max(0, now[2] - b0[2]);
             double onMs = Math.max(0, now[3] - b0[3]), onPct = Math.max(0, now[4] - b0[4]);
             double auMs = Math.max(0, now[5] - b0[5]), auPct = Math.max(0, now[6] - b0[6]);
+            if (offMs >= 5 * 60_000) {
+                sm.append("Простой: ").append(Util.duration(offMs / 1000.0));
+                if (offMs >= 20 * 60_000) sm.append(Util.f(" · %.1f %%/ч", offPct / (offMs / 3600_000.0)));
+                else sm.append(Util.f(" · ушло %.0f %%", offPct));
+                sm.append(Util.f(" · процессор спал %.0f %%\n", 100 * (1 - Math.min(1, offAw / offMs))));
+                if (offMs >= 20 * 60_000) {
+                    double rate = offPct / (offMs / 3600_000.0), sleep = 100 * (1 - Math.min(1, offAw / offMs));
+                    if (rate >= 3) an.add(Util.f("простой %.1f %%/ч — выше нормы (до ~1 %%/ч)", rate));
+                    if (sleep < 30) an.add(Util.f("мало глубокого сна в простое: %.0f %%", sleep));
+                }
+            } else sm.append("Простой: почти не было (").append(Util.duration(offMs / 1000.0)).append(")\n");
+            sm.append("Экран: ").append(Util.duration(onMs / 1000.0)).append(Util.f(" · ушло %.0f %%", onPct));
+            if (onMs >= 10 * 60_000) sm.append(Util.f(" (≈ %.0f %%/ч)", onPct / (onMs / 3600_000.0)));
+            sm.append('\n');
+            if (auMs > 0) sm.append("Звук при выкл. экране: ").append(Util.duration(auMs / 1000.0)).append(Util.f(" · ушло %.0f %%\n", auPct));
             sb.append("\n[Экран выключен]\n");
             sb.append("Время: ").append(Util.duration(offMs / 1000.0)).append(Util.f(" · ушло %.0f %%", offPct));
             if (offMs >= 30 * 60_000) sb.append(Util.f(" (≈ %.1f %%/ч)", offPct / (offMs / 3600_000.0)));
@@ -253,6 +319,25 @@ public final class HourlyReport {
         if (n > 0) sb.append(Util.f("Ток: в среднем %.0f мА, от %.0f до %.0f мА (%d замеров)\n", sumMa / n, minMa, maxMa, n));
         if (nLoad > 0) sb.append(Util.f("Загрузка CPU: в среднем %.0f %%, макс %.0f %%\n", sumLoad / nLoad, maxLoad));
         if (!Double.isNaN(minT)) sb.append(Util.f("\nТемпература батареи: %.1f–%.1f °C\n", minT, maxT));
+        String series = seriesText();
+        if (series != null) sb.append("\n[Ток и CPU по минутам (экран включён)]\n").append(series);
+        if (n > 0) sm.append(Util.f("Ток с экраном: в среднем %.0f мА, пик %.0f мА\n", sumMa / n, maxMa));
+        if (nLoad > 0) sm.append(Util.f("CPU: в среднем %.0f %%, макс %.0f %%\n", sumLoad / nLoad, maxLoad));
+        if (!Double.isNaN(minT)) sm.append(Util.f("Температура батареи: %.1f–%.1f °C\n", minT, maxT));
+        if (wakers != null) sm.append("Кто будил: ").append(wakers).append('\n');
+        if (!Double.isNaN(maxMa) && maxMa >= 1500) an.add(Util.f("пик тока %.0f мА%s", maxMa, at(peak(3))));
+        if (!Double.isNaN(maxLoad) && maxLoad >= 90) an.add(Util.f("CPU до %.0f %%%s", maxLoad, at(peak(6))));
+        if (!Double.isNaN(maxT) && maxT >= 40) an.add(Util.f("нагрев батареи до %.1f °C", maxT));
+        if (low != null) an.add("мало замеров тока/CPU — система приостанавливала приложение");
+        if (failSince > 0) an.add("не удавалось отправить отчёт с " + hm(failSince));
+        int scrOn = 0;
+        for (String e : events) if (e.contains("экран вкл")) scrOn++;
+        if (scrOn >= 15) an.add("экран включали " + scrOn + " раз за период");
+        if (!Double.isNaN(startLevel) && !Double.isNaN(lvl) && startLevel - lvl >= 10 && sp[1] == 0)
+            an.add(Util.f("заряд упал на %.0f %% за период", startLevel - lvl));
+        sm.append(an.isEmpty() ? "Аномалии: нет\n" : "Аномалии (" + an.size() + "):\n");
+        for (String a : an) sm.append("  ! ").append(a).append('\n');
+        sb.insert(sumPos, "\n[Сводка]\n" + sm);
         double[] cs = ChargeLog.startMs >= from || ChargeLog.charging || ChargeLog.lastT() >= from ? ChargeLog.summary() : null;
         if (cs != null) {
             sb.append("\n[Зарядка]\n").append(Util.f("%.0f → %.0f %% за %s · пик %.1f Вт, в среднем %.1f Вт\n",
@@ -296,8 +381,45 @@ public final class HourlyReport {
                 .append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" (").append(Build.DEVICE).append(")\n")
                 .append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date())).append('\n')
                 .append("Снят в фоне службой слежения\n");
-        for (Page p : pages) sb.append("\n===== ").append(p.title()).append(" =====\n").append(MainActivity.buildSafe(p, app).toText());
+        // самое важное — первым: сводка, затем «Энергия» и «Батарея», остальные вкладки ниже
+        sb.append("\n===== Сводка =====\n").append(dailySummary(app, pages));
+        List<Page> sorted = new ArrayList<>(pages);
+        Collections.sort(sorted, (x, y) -> Integer.compare(rank(x.title()), rank(y.title()))); // сортировка устойчивая
+        for (Page p : sorted) sb.append("\n===== ").append(p.title()).append(" =====\n").append(MainActivity.buildSafe(p, app).toText());
         return GitHubUploader.redact(sb.toString());
+    }
+
+    private static int rank(String title) { return "Энергия".equals(title) ? 0 : "Батарея".equals(title) ? 1 : 2; }
+
+    /** Короткая сводка суточного отчёта: расход, сон, экран, кто будил, оглавление. */
+    static String dailySummary(Context app, List<Page> pages) {
+        StringBuilder b = new StringBuilder();
+        try {
+            long wall = System.currentTimeMillis(), el = SystemClock.elapsedRealtime(), upt = SystemClock.uptimeMillis();
+            double[] r = BatteryMeter.read(app);
+            double lvl = r == null ? Double.NaN : r[0];
+            EnergyStats s = EnergyService.stats;
+            if (!Double.isNaN(lvl)) b.append(Util.f("Заряд сейчас: %.0f %%\n", lvl));
+            if (s != null) {
+                EnergyStats.Totals off = s.withOpen(false, el, upt, lvl), on = s.withOpen(true, el, upt, lvl);
+                double offR = EnergyStats.offRate(off), onR = EnergyStats.onRate(on), sl = s.longSleepShare();
+                b.append("Простой: ").append(Double.isNaN(offR) ? "сбор данных" : Util.f("%.2f %%/ч · %s", offR, EnergyPage.GRADE[EnergyStats.offGrade(offR)])).append('\n');
+                b.append("Экран включён: ").append(Double.isNaN(onR) ? "сбор данных" : Util.f("%.1f %%/ч", onR)).append('\n');
+                b.append("Глубокий сон: ").append(Double.isNaN(sl) ? "сбор данных" : Util.f("%.0f %% · %s", sl * 100, EnergyPage.SLEEP[EnergyStats.sleepGrade(sl)])).append('\n');
+                if (s.offAudio.ms > 0) b.append("Звук при выкл. экране: ").append(Util.duration(s.offAudio.ms / 1000.0)).append(Util.f(" · ушло %.0f %%\n", s.offAudio.pct));
+                if (s.since > 0) b.append("Слежение с ").append(new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date(s.since))).append('\n');
+            }
+            try {
+                List<WakeCauses.App> apps = WakeCauses.query(app, wall - DAY_MS, wall);
+                b.append("Кто будил за 24 ч: ").append(apps == null ? "нет доступа к истории использования" : WakeCauses.chart(apps, 5).line()).append('\n');
+            } catch (Throwable ignored) { }
+            try { String st = ScreenTime.summary(app, el, wall); if (st != null) b.append("Экран за день:\n").append(st).append('\n'); } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { }
+        b.append("Дальше: Энергия, Батарея, затем остальные вкладки (");
+        boolean first = true;
+        for (Page p : pages) { String t = p.title(); if (rank(t) == 2) { b.append(first ? "" : ", ").append(t); first = false; } }
+        b.append(")\n");
+        return b.toString();
     }
 
     static byte[] gzip(String s) {
@@ -456,9 +578,19 @@ public final class HourlyReport {
                     .putInt("n_load", nLoad).putFloat("sum_load", (float) sumLoad).putFloat("max_load", (float) maxLoad)
                     .putFloat("min_t", (float) minT).putFloat("max_t", (float) maxT)
                     .putLong("last_ev", lastEvWall).putLong("scr_ms", screenMs).putLong("chg_ms", chargeMs).putLong("chg_on_ms", chargeOnMs)
-                    .putInt("ticks", ticks).putLong("fail_since", failSince).putString("fail_err", failErr)
+                    .putInt("ticks", ticks).putString("mins", minsJson()).putLong("fail_since", failSince).putString("fail_err", failErr)
                     .putInt("ls", tri(lastScreen)).putInt("lp", tri(lastPlugged)).putInt("la", tri(lastAudio)).apply();
         } catch (Throwable ignored) { }
+    }
+
+    private static String minsJson() {
+        JSONArray a = new JSONArray();
+        for (double[] m : mins) {
+            JSONArray r = new JSONArray();
+            for (double d : m) { try { r.put(Double.isNaN(d) ? -1 : d); } catch (Throwable ignored) { } }
+            a.put(r);
+        }
+        return a.toString();
     }
 
     private static int tri(Boolean b) { return b == null ? -1 : (b ? 1 : 0); }
@@ -492,6 +624,17 @@ public final class HourlyReport {
             minT = p.getFloat("min_t", Float.NaN); maxT = p.getFloat("max_t", Float.NaN);
             lastEvWall = p.getLong("last_ev", startWall); screenMs = p.getLong("scr_ms", 0);
             chargeMs = p.getLong("chg_ms", 0); chargeOnMs = p.getLong("chg_on_ms", 0); ticks = p.getInt("ticks", 0);
+            mins.clear();
+            try {
+                JSONArray ma = new JSONArray(p.getString("mins", "[]"));
+                for (int i = 0; i < ma.length(); i++) {
+                    JSONArray r = ma.getJSONArray(i);
+                    if (r.length() != 8) continue;
+                    double[] m = new double[8];
+                    for (int k = 0; k < 8; k++) { m[k] = r.getDouble(k); if (m[k] == -1 && (k == 3 || k >= 6)) m[k] = Double.NaN; }
+                    mins.add(m);
+                }
+            } catch (Throwable ignored) { }
             if (lastScreen != null) ev(System.currentTimeMillis(), "служба слежения перезапущена", Double.NaN);
         } catch (Throwable ignored) { }
     }

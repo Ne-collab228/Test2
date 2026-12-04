@@ -205,6 +205,54 @@ public class HourlyReportTest {
         EnergyStats.reset(ctx);
     }
 
+    @Test public void summaryOnTopSeriesAndAnomalies() {
+        HourlyReport.reset();
+        ChargeLog.reset();
+        long w0 = 1_700_000_000_000L;
+        HourlyReport.begin(null, w0, 0, 0, 80);
+        HourlyReport.event(w0, 80, true, false, false, 30);
+        HourlyReport.addMinute(w0 + 1 * M, 600, 30, 31.0);
+        HourlyReport.addMinute(w0 + 1 * M + 20_000, 800, 50, 31.5);   // та же минута
+        HourlyReport.addMinute(w0 + 2 * M, 1700, 95, 41.0);           // пик тока, CPU и нагрев
+        HourlyReport.sample(1700, 95, 41.0);
+        String t = HourlyReport.text(null, "9.9", w0 + H, 0, 0, 60);
+        int sum = t.indexOf("[Сводка]"), ser = t.indexOf("[Ток и CPU по минутам"), ev = t.indexOf("[События]");
+        assertTrue(t, sum > 0 && ser > sum && ev > ser);                // сводка первая
+        assertTrue(t, t.indexOf("Заряд: 80 % → 60 %") < sum);
+        assertTrue(t, t.contains("Аномалии (5):"));
+        assertTrue(t, t.contains("! мало замеров тока/CPU"));
+        assertTrue(t, t.contains("! пик тока 1700 мА в "));
+        assertTrue(t, t.contains("! CPU до 95 %"));
+        assertTrue(t, t.contains("! нагрев батареи до 41.0 °C"));
+        assertTrue(t, t.contains("! заряд упал на 20 % за период"));
+        assertTrue(t, t.contains("ток 700 (макс 800) мА · CPU 40 % (макс 50 %) · 31.5 °C"));  // среднее за минуту
+    }
+
+    @Test public void noAnomaliesAndMinutesPersist() {
+        HourlyReport.reset();
+        ChargeLog.reset();
+        long w0 = System.currentTimeMillis() - 5 * M; // load отбрасывает данные старше 3 часов
+        HourlyReport.begin(null, w0, 0, 0, 80);
+        HourlyReport.addMinute(w0 + M, 500, 20, 30.0);
+        HourlyReport.addMinute(w0 + 2 * M, 550, Double.NaN, Double.NaN);
+        String t = HourlyReport.text(null, "9.9", w0 + H, 0, 0, 79);
+        assertTrue(t, t.contains("Аномалии: нет"));
+        Context ctx = RuntimeEnvironment.getApplication();
+        prefsClear(ctx);
+        HourlyReport.save(ctx);
+        try {
+            java.lang.reflect.Field f = HourlyReport.class.getDeclaredField("loaded");
+            f.setAccessible(true);
+            f.set(null, false);
+        } catch (Exception e) { throw new AssertionError(e); }
+        HourlyReport.mins.clear();
+        HourlyReport.load(ctx, null);
+        assertEquals(2, HourlyReport.mins.size());
+        assertEquals(500, HourlyReport.mins.get(0)[2], 1e-6);
+        assertTrue(Double.isNaN(HourlyReport.mins.get(1)[6]));        // «нет CPU» не превратилось в число
+        prefsClear(ctx);
+    }
+
     private static void prefsClear(Context ctx) {
         ctx.getSharedPreferences(HourlyReport.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
     }
