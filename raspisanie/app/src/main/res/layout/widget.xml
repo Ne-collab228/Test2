@@ -1,0 +1,20 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+  <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@+id/content" android:paddingLeft="10dp" android:paddingRight="12dp" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="44dp" android:layout_height="match_parent" android:layout_marginTop="8dp" android:layout_marginBottom="8dp">
+      <TextView android:textSize="20sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ПН"/>
+      <TextView android:textSize="10sp" android:textColor="#CCFFFFFF" android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2 дек"/>
+    </LinearLayout>
+    <FrameLayout android:background="#40FFFFFF" android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"/>
+    <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginLeft="10dp" android:layout_weight="1">
+      <TextView android:textSize="9sp" android:textStyle="bold" android:textColor="#B3FFFFFF" android:ellipsize="end" android:id="@+id/label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="СЕЙЧАС" android:maxLines="1"/>
+      <TextView android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:ellipsize="end" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Урок" android:maxLines="1"/>
+      <TextView android:textSize="11sp" android:textColor="#D9FFFFFF" android:ellipsize="end" android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Далее" android:maxLines="1"/>
+      <ProgressBar android:id="@+id/bar" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/bar" style="?android:attr/progressBarStyleHorizontal"/>
+    </LinearLayout>
+    <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8dp">
+      <Chronometer android:textSize="20sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:id="@+id/timer" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+      <TextView android:textSize="9sp" android:textColor="#B3FFFFFF" android:id="@+id/cap" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="до перемены"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
