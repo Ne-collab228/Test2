@@ -54,6 +54,9 @@ public final class HourlyReport {
     /** Кто будил за период (строка из extras) — для сводки вверху. */
     static String wakers;
     private static Boolean lastScreen, lastPlugged, lastAudio;
+    /** VPN: состояние на последнем событии, когда оно было, и сколько времени за период с VPN и без него (мс). */
+    private static Boolean lastVpn;
+    static long vpnWall, vpnOnMs, vpnOffMs;
     private static boolean loaded;
     /** Время последнего события и накопленное за период: экран включён, на зарядке, на зарядке с экраном. */
     static long lastEvWall, screenMs, chargeMs, chargeOnMs;
@@ -84,6 +87,7 @@ public final class HourlyReport {
         mins.clear(); wakers = null;
         screenMs = 0; chargeMs = 0; chargeOnMs = 0; ticks = 0;
         lastEvWall = wall;
+        vpnOnMs = 0; vpnOffMs = 0; vpnWall = wall;
         IdleNet.resetPeriod(el);
     }
 
@@ -195,6 +199,23 @@ public final class HourlyReport {
             if (lastAudio != null || audio) ev(wall, audio ? "играет звук" : "звук выкл", lvl);
         }
         lastScreen = screen; lastPlugged = plugged; lastAudio = audio;
+    }
+
+    /** Накопленное за период время {с VPN, без VPN} до момента wall (с идущим промежутком), мс. */
+    static synchronized long[] vpnSpans(long wall) {
+        long on = vpnOnMs, off = vpnOffMs;
+        long dt = vpnWall > 0 && wall > vpnWall ? Math.min(wall - vpnWall, 6 * 3600_000L) : 0;
+        if (Boolean.TRUE.equals(lastVpn)) on += dt; else if (Boolean.FALSE.equals(lastVpn)) off += dt;
+        return new long[]{on, off};
+    }
+
+    /** Состояние VPN из службы слежения: накапливает время с VPN и без него, переключения идут в [События]. */
+    static synchronized void vpn(long wall, double lvl, boolean on) {
+        long[] sp = vpnSpans(wall);
+        vpnOnMs = sp[0]; vpnOffMs = sp[1];
+        if (wall > vpnWall) vpnWall = wall;
+        if (lastVpn != null && lastVpn != on) ev(wall, on ? "VPN вкл" : "VPN выкл", lvl);
+        lastVpn = on;
     }
 
     private static void temp(double t) {
@@ -314,6 +335,14 @@ public final class HourlyReport {
         if (sp[1] > 0) sb.append("\nНа зарядке: ").append(Util.duration(sp[1] / 1000.0))
                 .append(" (экран вкл ").append(Util.duration(sp[2] / 1000.0)).append(" / выкл ")
                 .append(Util.duration(Math.max(0, sp[1] - sp[2]) / 1000.0)).append(") — в расход выше не входит\n");
+        long[] vs = vpnSpans(wall);
+        if (vs[0] + vs[1] >= 60_000) {
+            String v = vs[0] <= 0 ? "не был включён" : vs[1] <= 0 ? "был включён весь период"
+                    : "включён " + Util.duration(vs[0] / 1000.0) + " из " + Util.duration((vs[0] + vs[1]) / 1000.0)
+                    + Util.f(" (%.0f %%)", 100.0 * vs[0] / (vs[0] + vs[1]));
+            sb.append("\n[VPN]\nVPN ").append(v).append('\n');
+            sm.append("VPN: ").append(v).append('\n');
+        }
         String low = lowSamples(wall);
         if (low != null) sb.append("Внимание: ").append(low).append('\n');
         if (n > 0) sb.append(Util.f("Ток: в среднем %.0f мА, от %.0f до %.0f мА (%d замеров)\n", sumMa / n, minMa, maxMa, n));
@@ -366,7 +395,20 @@ public final class HourlyReport {
                     : Util.f("%.0f %% · %s", sl * 100, EnergyPage.SLEEP[EnergyStats.sleepGrade(sl)])).append('\n');
             if (s.offAudio.ms > 0) sb.append("Звук при выключенном экране: ").append(Util.duration(s.offAudio.ms / 1000.0))
                     .append(Util.f(" · ушло %.0f %%\n", s.offAudio.pct));
+            sb.append(vpnCompare(el, upt, lvl));
         }
+        return sb.toString();
+    }
+
+    /** Строки «VPN вкл / VPN выкл» с накопленным расходом для отчётов; пусто, если данных нет. */
+    static String vpnCompare(long el, long upt, double lvl) {
+        if (!VpnSplit.hasData()) return "";
+        VpnSplit.Side a = VpnSplit.withVpn(el, upt, lvl), b = VpnSplit.noVpn(el, upt, lvl);
+        StringBuilder sb = new StringBuilder();
+        sb.append("VPN вкл: ").append(VpnSplit.line(a)).append('\n');
+        sb.append("VPN выкл: ").append(VpnSplit.line(b)).append('\n');
+        String d = VpnSplit.diff(a, b, 0);
+        if (d != null) sb.append("Разница (с VPN − без): ").append(d).append('\n');
         return sb.toString();
     }
 
@@ -407,6 +449,7 @@ public final class HourlyReport {
                 b.append("Экран включён: ").append(Double.isNaN(onR) ? "сбор данных" : Util.f("%.1f %%/ч", onR)).append('\n');
                 b.append("Глубокий сон: ").append(Double.isNaN(sl) ? "сбор данных" : Util.f("%.0f %% · %s", sl * 100, EnergyPage.SLEEP[EnergyStats.sleepGrade(sl)])).append('\n');
                 if (s.offAudio.ms > 0) b.append("Звук при выкл. экране: ").append(Util.duration(s.offAudio.ms / 1000.0)).append(Util.f(" · ушло %.0f %%\n", s.offAudio.pct));
+                b.append(vpnCompare(el, upt, lvl));
                 if (s.since > 0) b.append("Слежение с ").append(new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date(s.since))).append('\n');
             }
             try {
@@ -579,7 +622,8 @@ public final class HourlyReport {
                     .putFloat("min_t", (float) minT).putFloat("max_t", (float) maxT)
                     .putLong("last_ev", lastEvWall).putLong("scr_ms", screenMs).putLong("chg_ms", chargeMs).putLong("chg_on_ms", chargeOnMs)
                     .putInt("ticks", ticks).putString("mins", minsJson()).putLong("fail_since", failSince).putString("fail_err", failErr)
-                    .putInt("ls", tri(lastScreen)).putInt("lp", tri(lastPlugged)).putInt("la", tri(lastAudio)).apply();
+                    .putInt("ls", tri(lastScreen)).putInt("lp", tri(lastPlugged)).putInt("la", tri(lastAudio))
+                    .putInt("lv", tri(lastVpn)).putLong("vpn_wall", vpnWall).putLong("vpn_on", vpnOnMs).putLong("vpn_off", vpnOffMs).apply();
         } catch (Throwable ignored) { }
     }
 
@@ -605,6 +649,7 @@ public final class HourlyReport {
             // последнее известное состояние — чтобы после перезапуска службы (обновление приложения)
             // не записывать заново «экран вкл / зарядка / звук»
             lastScreen = untri(p.getInt("ls", -1)); lastPlugged = untri(p.getInt("lp", -1)); lastAudio = untri(p.getInt("la", -1));
+            lastVpn = untri(p.getInt("lv", -1));
             failSince = p.getLong("fail_since", 0); failErr = p.getString("fail_err", null);
             if (!p.contains("start") || System.currentTimeMillis() - p.getLong("start", 0) > 3 * 3600_000L) {
                 long el = SystemClock.elapsedRealtime();
@@ -624,6 +669,7 @@ public final class HourlyReport {
             minT = p.getFloat("min_t", Float.NaN); maxT = p.getFloat("max_t", Float.NaN);
             lastEvWall = p.getLong("last_ev", startWall); screenMs = p.getLong("scr_ms", 0);
             chargeMs = p.getLong("chg_ms", 0); chargeOnMs = p.getLong("chg_on_ms", 0); ticks = p.getInt("ticks", 0);
+            vpnWall = p.getLong("vpn_wall", startWall); vpnOnMs = p.getLong("vpn_on", 0); vpnOffMs = p.getLong("vpn_off", 0);
             mins.clear();
             try {
                 JSONArray ma = new JSONArray(p.getString("mins", "[]"));
@@ -642,7 +688,7 @@ public final class HourlyReport {
     /** Тесты. */
     static synchronized void reset() {
         begin(null, 0, 0, 0, Double.NaN);
-        startWall = 0; lastScreen = null; lastPlugged = null; lastAudio = null; loaded = true;
+        startWall = 0; lastScreen = null; lastPlugged = null; lastAudio = null; lastVpn = null; loaded = true;
         lastEvWall = 0; failSince = 0; failErr = null;
     }
 }

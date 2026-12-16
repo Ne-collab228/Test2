@@ -47,7 +47,7 @@ public class EnergyService extends Service {
     private long lastNotify;
     private int ticks;
     private android.media.AudioManager.AudioPlaybackCallback audioCb;
-    private android.net.ConnectivityManager.NetworkCallback netCb;
+    private android.net.ConnectivityManager.NetworkCallback netCb, vpnCb;
     private boolean lastMusic;
 
     private static volatile EnergyService self;
@@ -127,6 +127,9 @@ public class EnergyService extends Service {
             ChargeLog.load(this);
             IdleHistory.load(this);
             IdleNet.load(this); // до HourlyReport.load: тот может начать новый период и обнулить период сети
+            VpnSplit.load(this);
+            VpnSplit.clearNets();
+            VpnSplit.poll(this);
             HourlyReport.load(this, s);
             ScreenTime.load(this, SystemClock.elapsedRealtime());
             rx = new BroadcastReceiver() {
@@ -172,6 +175,21 @@ public class EnergyService extends Service {
             };
             cm.registerDefaultNetworkCallback(netCb, h);
         } catch (Throwable ignored) { netCb = null; }
+        try { // VPN: появление и пропажа сети с транспортом VPN — граница «с VPN / без VPN»
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            vpnCb = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) { vpn(n, true); }
+                @Override public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities c) { vpn(n, VpnSplit.isVpn(c)); }
+                @Override public void onLost(android.net.Network n) { vpn(n, false); }
+            };
+            cm.registerNetworkCallback(new android.net.NetworkRequest.Builder()
+                    .addTransportType(android.net.NetworkCapabilities.TRANSPORT_VPN)
+                    .removeCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), vpnCb, h);
+        } catch (Throwable ignored) { vpnCb = null; }
+    }
+
+    private void vpn(android.net.Network n, boolean up) {
+        try { if (VpnSplit.net(n.getNetworkHandle(), up)) onEvent(new Intent(ACTION_POKE)); } catch (Throwable ignored) { }
     }
 
     private void net(int type) {
@@ -211,6 +229,11 @@ public class EnergyService extends Service {
                     lvl, screen, plugged, busy, audio);
             s.save(this);
             HourlyReport.event(System.currentTimeMillis(), lvl, screen, plugged, audio, b.getIntExtra("temperature", Integer.MIN_VALUE) / 10.0);
+            boolean vpnNow = VpnSplit.isOn();
+            VpnSplit.event(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), System.currentTimeMillis(),
+                    lvl, screen, plugged, busy, audio, vpnNow);
+            VpnSplit.save(this);
+            HourlyReport.vpn(System.currentTimeMillis(), lvl, vpnNow);
             HourlyReport.save(this);
             long elNow = SystemClock.elapsedRealtime(), wallNow = System.currentTimeMillis();
             ScreenTime.event(elNow, wallNow, screen);
@@ -279,6 +302,8 @@ public class EnergyService extends Service {
             if (b != null) { int l = b.getIntExtra("level", -1); if (l >= 0) lvl = 100.0 * l / Math.max(1, b.getIntExtra("scale", 100)); }
             s.close(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), lvl);
             s.save(this);
+            VpnSplit.close(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), lvl);
+            VpnSplit.save(this);
         }
         try {
             ScreenTime.stop(SystemClock.elapsedRealtime(), System.currentTimeMillis());
@@ -305,6 +330,9 @@ public class EnergyService extends Service {
         catch (Throwable ignored) { }
         try { if (netCb != null) ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); }
         catch (Throwable ignored) { }
+        try { if (vpnCb != null) ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(vpnCb); }
+        catch (Throwable ignored) { }
+        try { VpnSplit.save(this); } catch (Throwable ignored) { }
         try { ScreenTime.save(this); IdleNet.save(this); IdleHistory.save(this); } catch (Throwable ignored) { }
         super.onDestroy();
     }

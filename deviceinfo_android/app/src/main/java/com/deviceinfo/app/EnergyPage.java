@@ -37,7 +37,7 @@ public class EnergyPage implements Page {
 
         // вместе с идущим сейчас отрезком (только пока служба работает — иначе он устарел)
         long el = android.os.SystemClock.elapsedRealtime(), upt = android.os.SystemClock.uptimeMillis();
-        if (!on) { ScreenTime.load(ctx, el); IdleNet.load(ctx); } // служба не идёт — взять сохранённое
+        if (!on) { ScreenTime.load(ctx, el); IdleNet.load(ctx); VpnSplit.load(ctx); } // служба не идёт — взять сохранённое
         double lvlNow = Double.NaN;
         double[] rNow = BatteryMeter.read(ctx);
         if (rNow != null) lvlNow = rNow[0];
@@ -135,6 +135,9 @@ public class EnergyPage implements Page {
             double h = EnergyStats.hoursFull(onR);
             if (!Double.isNaN(h)) out.row("Полного заряда хватит на", Util.f("≈ %.1f ч экрана", h), Section.INFO);
         }
+
+        // --- VPN и расход ---
+        VpnSplit.page(out, on, el, upt, lvlNow, cap);
 
         // --- экран по дням ---
         java.util.List<String[]> days = ScreenTime.rows(ctx, el, System.currentTimeMillis());

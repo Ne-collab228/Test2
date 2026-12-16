@@ -418,6 +418,7 @@ public class MainActivity extends Activity {
                     .setPositiveButton("Сбросить", (d, w) -> {
                         EnergyStats.reset(this);
                         IdleNet.resetTotals(this);
+                        VpnSplit.resetStats(this);
                         if (EnergyService.running) EnergyService.stats = new EnergyStats();
                         refresh();
                     })

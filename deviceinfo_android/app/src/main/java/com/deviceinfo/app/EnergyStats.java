@@ -69,6 +69,8 @@ public final class EnergyStats {
     /** Длинные (от LONG_MS) отрезки простоя без звука и замеров: длительность и время бодрствования. */
     long longOffMs, longOffAwakeMs;
     Segment open;
+    /** Имя файла настроек: у основной статистики PREFS, у статистик «с VPN» / «без VPN» (VpnSplit) — свои. */
+    String prefs = PREFS;
     /** Последний долгий простой: {начало (wall), длительность мс, ушло %, доля бодрствования, уровень в начале}. */
     double[] lastNight;
     long since;
@@ -203,10 +205,13 @@ public final class EnergyStats {
     }
 
     // ---------- хранение ----------
-    static synchronized EnergyStats load(Context ctx) {
+    static synchronized EnergyStats load(Context ctx) { return load(ctx, PREFS); }
+
+    static synchronized EnergyStats load(Context ctx, String prefsName) {
         EnergyStats e = new EnergyStats();
+        e.prefs = prefsName;
         try {
-            SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            SharedPreferences p = ctx.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
             e.since = p.getLong("since", 0);
             read(p, "off", e.off); read(p, "on", e.on); read(p, "offa", e.offAudio);
             e.longOffMs = p.getLong("long_ms", 0); e.longOffAwakeMs = p.getLong("long_awake", 0);
@@ -235,7 +240,7 @@ public final class EnergyStats {
 
     synchronized void save(Context ctx) {
         try {
-            SharedPreferences.Editor ed = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+            SharedPreferences.Editor ed = ctx.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit();
             ed.putLong("since", since);
             write(ed, "off", off); write(ed, "on", on); write(ed, "offa", offAudio);
             ed.putLong("long_ms", longOffMs).putLong("long_awake", longOffAwakeMs);
@@ -258,7 +263,9 @@ public final class EnergyStats {
         ed.putLong(k + "_ms", t.ms).putFloat(k + "_pct", (float) t.pct).putLong(k + "_awake", t.awakeMs).putInt(k + "_n", t.segments);
     }
 
-    static synchronized void reset(Context ctx) {
-        try { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply(); } catch (Throwable ignored) { }
+    static synchronized void reset(Context ctx) { reset(ctx, PREFS); }
+
+    static synchronized void reset(Context ctx, String prefsName) {
+        try { ctx.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().clear().apply(); } catch (Throwable ignored) { }
     }
 }
