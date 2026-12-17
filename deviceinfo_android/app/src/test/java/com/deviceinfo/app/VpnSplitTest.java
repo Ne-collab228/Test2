@@ -187,4 +187,92 @@ public class VpnSplitTest {
         assertTrue(t, t.contains("Без VPN"));
         assertTrue(t, t.contains("Когда VPN включали и выключали"));
     }
+
+    /** Нагрузка CPU и ток: средние отдельно с VPN и без, минимум замеров, разница, сериализация. */
+    @Test public void loadSplit() {
+        VpnSplit.Load l = new VpnSplit.Load();
+        for (int i = 0; i < 12; i++) l.add(false, 500, 40);      // без VPN: 12 замеров
+        for (int i = 0; i < 6; i++) l.add(true, 600, 30);        // с VPN: 6 замеров
+        l.add(true, 600, 90);
+        assertEquals(40, l.cpu(false), 1e-9);
+        assertEquals(500, l.ma(false), 1e-9);
+        assertEquals((6 * 30 + 90) / 7.0, l.cpu(true), 1e-9);
+        assertEquals(90, l.maxCpu[1], 1e-9);
+        String d = l.diff();
+        assertTrue(d, d.contains("CPU -") && d.contains("ток +100 мА"));
+        assertTrue(l.line(false), l.line(false).contains("CPU 40 % (макс 40 %) · ток 500 мА · замеров ≈ 2 мин"));
+
+        VpnSplit.Load few = new VpnSplit.Load();
+        few.add(true, 500, 20);
+        assertTrue(Double.isNaN(few.cpu(true)));
+        assertNull(few.diff());
+        assertEquals("мало замеров (1, нужно ≥ 6)", few.line(true));
+        assertEquals("нет данных", few.line(false));
+
+        VpnSplit.Load back = VpnSplit.Load.parse(l.ser());
+        assertEquals(l.cpu(false), back.cpu(false), 1e-9);
+        assertEquals(l.cpu(true), back.cpu(true), 1e-9);
+        assertEquals(l.ma(true), back.ma(true), 1e-9);
+        assertEquals(l.maxCpu[1], back.maxCpu[1], 1e-9);
+        assertTrue(Double.isNaN(few.maxCpu[0]) && Double.isNaN(VpnSplit.Load.parse(few.ser()).maxCpu[0]));
+        assertFalse(VpnSplit.Load.parse("мусор").any());
+        // некорректный ток не считается
+        VpnSplit.Load bad = new VpnSplit.Load();
+        bad.add(false, 99999, Double.NaN);
+        bad.add(false, Double.NaN, 10);
+        assertEquals(0, bad.nMa[0]);
+        assertEquals(1, bad.nCpu[0]);
+    }
+
+    /** Часовой отчёт: блок нагрузки с VPN и без, строки в сводке; в «С начала слежения» — накопленное. */
+    @Test public void hourlyReportHasLoadSplit() {
+        EnergyStats s = new EnergyStats();
+        HourlyReport.begin(s, W0, 0, 0, 80);
+        for (int i = 0; i < 20; i++) HourlyReport.sample(500, 40, 30, false);
+        for (int i = 0; i < 10; i++) HourlyReport.sample(700, 60, 31, true);
+        String t = HourlyReport.text(s, "9.9", W0 + H, 60 * M, 12 * M, 76);
+        assertTrue(t, t.contains("[Нагрузка с VPN и без (экран включён)]"));
+        assertTrue(t, t.contains("Нагрузка с VPN: CPU 60 % (макс 60 %) · ток 700 мА"));
+        assertTrue(t, t.contains("Нагрузка без VPN: CPU 40 % (макс 40 %) · ток 500 мА"));
+        assertTrue(t, t.contains("Разница (с VPN − без): CPU +20.0 п.п. · ток +200 мА"));
+        assertTrue(t, t.contains("Нагрузка (экран вкл) с VPN: CPU 60 %"));    // накопленное с начала слежения
+        // следующий период начинается с нуля
+        HourlyReport.begin(s, W0 + H, 60 * M, 12 * M, 76);
+        String t2 = HourlyReport.text(s, "9.9", W0 + 2 * H, 120 * M, 24 * M, 75);
+        assertFalse(t2, t2.contains("[Нагрузка с VPN и без"));
+    }
+
+    /** Нагрузка за период переживает перезапуск службы (сохранение и загрузка). */
+    @Test public void loadSurvivesRestart() {
+        EnergyStats s = new EnergyStats();
+        HourlyReport.begin(s, System.currentTimeMillis(), 0, 0, 80);
+        for (int i = 0; i < 8; i++) HourlyReport.sample(500, 40, 30, true);
+        HourlyReport.save(ctx);
+        VpnSplit.save(ctx);
+        HourlyReport.vpnLoad = new VpnSplit.Load();
+        VpnSplit.load = new VpnSplit.Load();
+        HourlyReport.reset();
+        try { // reset() помечает «уже загружено» — для проверки загрузки флаг снимаем
+            java.lang.reflect.Field f = HourlyReport.class.getDeclaredField("loaded");
+            f.setAccessible(true); f.setBoolean(null, false);
+        } catch (ReflectiveOperationException e) { fail(e.toString()); }
+        HourlyReport.load(ctx, s);
+        assertEquals(8, HourlyReport.vpnLoad.nCpu[1]);
+        VpnSplit.load(ctx);
+        assertEquals(8, VpnSplit.load.nCpu[1]);
+        VpnSplit.resetStats(ctx);
+        assertFalse(VpnSplit.load.any());
+    }
+
+    /** Вкладка «Энергия» показывает нагрузку с VPN и без. */
+    @Test public void pageShowsLoad() {
+        ev(0, 0, 90, false, false);
+        for (int i = 0; i < 10; i++) { VpnSplit.sample(false, 500, 40); VpnSplit.sample(true, 600, 50); }
+        Section out = new Section();
+        VpnSplit.page(out, true, 3 * H, 3 * H, 85, 4692);
+        String t = out.toText();
+        assertTrue(t, t.contains("Нагрузка с VPN (экран вкл)"));
+        assertTrue(t, t.contains("Нагрузка без VPN (экран вкл)"));
+        assertTrue(t, t.contains("Разница нагрузки (с VPN − без): CPU +10.0 п.п. · ток +100 мА"));
+    }
 }

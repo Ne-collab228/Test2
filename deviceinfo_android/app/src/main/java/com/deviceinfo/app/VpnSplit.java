@@ -110,6 +110,101 @@ final class VpnSplit {
         noVpn.close(elapsed, uptime, level);
     }
 
+    // ---------- нагрузка CPU и ток с включённым экраном ----------
+
+    /** Период между замерами службы при включённом экране, мс. */
+    static final long TICK_MS = 10_000L;
+    /** Меньше стольких замеров (≈ 1 мин) — среднее не показывается. */
+    static final int MIN_SAMPLES = 6;
+
+    /**
+     * Средняя загрузка CPU и ток разряда при включённом экране отдельно без VPN (индекс 0) и с VPN (1).
+     * Замеры раз в 10 с делает служба слежения (HourlyReport.sample).
+     */
+    static final class Load {
+        final int[] nCpu = new int[2], nMa = new int[2];
+        final double[] sumCpu = new double[2], sumMa = new double[2], maxCpu = {Double.NaN, Double.NaN};
+
+        void add(boolean vpn, double ma, double cpu) {
+            int i = vpn ? 1 : 0;
+            if (!Double.isNaN(cpu)) {
+                nCpu[i]++; sumCpu[i] += cpu;
+                maxCpu[i] = Double.isNaN(maxCpu[i]) ? cpu : Math.max(maxCpu[i], cpu);
+            }
+            if (!Double.isNaN(ma) && ma > 0 && ma < 8000) { nMa[i]++; sumMa[i] += ma; }
+        }
+
+        double cpu(boolean vpn) { int i = vpn ? 1 : 0; return nCpu[i] < MIN_SAMPLES ? Double.NaN : sumCpu[i] / nCpu[i]; }
+
+        double ma(boolean vpn) { int i = vpn ? 1 : 0; return nMa[i] < MIN_SAMPLES ? Double.NaN : sumMa[i] / nMa[i]; }
+
+        boolean any() { return nCpu[0] + nCpu[1] + nMa[0] + nMa[1] > 0; }
+
+        /** «CPU 40 % (макс 96 %) · ток 518 мА · замеров ≈ 6 мин» — одна сторона. */
+        String line(boolean vpn) {
+            int i = vpn ? 1 : 0;
+            int n = Math.max(nCpu[i], nMa[i]);
+            if (n == 0) return "нет данных";
+            if (n < MIN_SAMPLES) return Util.f("мало замеров (%d, нужно ≥ %d)", n, MIN_SAMPLES);
+            StringBuilder b = new StringBuilder();
+            double c = cpu(vpn), m = ma(vpn);
+            b.append(Double.isNaN(c) ? "CPU —" : Util.f("CPU %.0f %% (макс %.0f %%)", c, maxCpu[i]));
+            b.append(Double.isNaN(m) ? " · ток —" : Util.f(" · ток %.0f мА", m));
+            b.append(" · замеров ≈ ").append(ScreenTime.hm(n * TICK_MS));
+            return b.toString();
+        }
+
+        /** Разница «с VPN − без»; null — с какой-то стороны мало замеров. */
+        String diff() {
+            StringBuilder b = new StringBuilder();
+            if (!Double.isNaN(cpu(true)) && !Double.isNaN(cpu(false))) b.append(Util.f("CPU %+.1f п.п.", cpu(true) - cpu(false)));
+            if (!Double.isNaN(ma(true)) && !Double.isNaN(ma(false))) {
+                if (b.length() > 0) b.append(" · ");
+                b.append(Util.f("ток %+.0f мА", ma(true) - ma(false)));
+            }
+            return b.length() == 0 ? null : b.toString();
+        }
+
+        String ser() {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 2; i++) b.append(nCpu[i]).append(',').append(nMa[i]).append(',')
+                    .append(sumCpu[i]).append(',').append(sumMa[i]).append(',').append(Double.isNaN(maxCpu[i]) ? -1 : maxCpu[i]).append(';');
+            return b.toString();
+        }
+
+        static Load parse(String s) {
+            Load l = new Load();
+            if (s == null) return l;
+            String[] p = s.split(";");
+            for (int i = 0; i < 2 && i < p.length; i++) {
+                String[] f = p[i].split(",");
+                if (f.length != 5) continue;
+                try {
+                    l.nCpu[i] = Integer.parseInt(f[0]); l.nMa[i] = Integer.parseInt(f[1]);
+                    l.sumCpu[i] = Double.parseDouble(f[2]); l.sumMa[i] = Double.parseDouble(f[3]);
+                    double m = Double.parseDouble(f[4]); l.maxCpu[i] = m < 0 ? Double.NaN : m;
+                } catch (NumberFormatException ignored) { }
+            }
+            return l;
+        }
+    }
+
+    /** Накоплено за всё время слежения. */
+    static Load load = new Load();
+
+    static synchronized void sample(boolean vpnNow, double ma, double cpu) { load.add(vpnNow, ma, cpu); }
+
+    /** Строки для отчёта: нагрузка с VPN и без и разница. Пусто, если замеров не было. */
+    static String loadLines(Load l, String title) {
+        if (l == null || !l.any()) return "";
+        StringBuilder b = new StringBuilder();
+        b.append(title).append(" с VPN: ").append(l.line(true)).append('\n');
+        b.append(title).append(" без VPN: ").append(l.line(false)).append('\n');
+        String d = l.diff();
+        if (d != null) b.append("Разница (с VPN − без): ").append(d).append('\n');
+        return b.toString();
+    }
+
     // ---------- сравнение ----------
 
     /** Итоги одной стороны сравнения (с VPN или без него) на момент el. */
@@ -139,7 +234,7 @@ final class VpnSplit {
 
     /** Есть ли вообще данные для показа. */
     static synchronized boolean hasData() {
-        return withVpn.off.ms > 0 || withVpn.on.ms > 0 || noVpn.off.ms > 0 || noVpn.on.ms > 0
+        return withVpn.off.ms > 0 || withVpn.on.ms > 0 || noVpn.off.ms > 0 || noVpn.on.ms > 0 || load.any()
                 || withVpn.open != null || noVpn.open != null || !log.isEmpty();
     }
 
@@ -273,6 +368,14 @@ final class VpnSplit {
         String d = diff(a, b, capMah);
         out.row("Разница (с VPN − без)", d != null ? d : "пока мало данных: нужно ≥ 2 ч простоя и ≥ 30 мин экрана в каждом режиме",
                 d != null ? Section.INFO : Section.MUTED);
+        synchronized (VpnSplit.class) {
+            if (load.any()) {
+                out.row("Нагрузка с VPN (экран вкл)", load.line(true), Section.NORMAL);
+                out.row("Нагрузка без VPN (экран вкл)", load.line(false), Section.NORMAL);
+                String ld = load.diff();
+                if (ld != null) out.row("Разница нагрузки (с VPN − без)", ld, Section.INFO);
+            }
+        }
         out.note("Сравнение честное только по накопленному: время с VPN и без него считается отдельно, зарядка не входит. "
                 + "На результат влияют и другие причины — сеть (мобильная тратит больше Wi-Fi), музыка, кто будил телефон, — "
                 + "поэтому по одной-двум ночам выводов лучше не делать. Положительная разница простоя и отрицательная разница сна — "
@@ -299,7 +402,8 @@ final class VpnSplit {
                 b.append((long) e[START]).append(',').append((int) e[ON]).append(',').append(e[LVL0]).append(',')
                         .append((long) e[END]).append(',').append(e[LVL1]).append(';');
             SharedPreferences.Editor ed = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-            ed.putString("log", b.toString()).putLong("seen", seenWall).putFloat("seen_lvl", (float) seenLevel);
+            ed.putString("log", b.toString()).putLong("seen", seenWall).putFloat("seen_lvl", (float) seenLevel)
+                    .putString("load", load.ser());
             ed.apply();
         } catch (Throwable ignored) { }
     }
@@ -311,6 +415,7 @@ final class VpnSplit {
             withVpn.open = null; noVpn.open = null;
             SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             seenWall = p.getLong("seen", 0); seenLevel = p.getFloat("seen_lvl", Float.NaN);
+            load = Load.parse(p.getString("load", ""));
             log.clear();
             for (String rec : p.getString("log", "").split(";")) {
                 String[] f = rec.split(",");
@@ -334,8 +439,11 @@ final class VpnSplit {
 
     /** Сброс сравнения «с VPN / без VPN» (журнал переключений остаётся). */
     static synchronized void resetStats(Context ctx) {
-        withVpn = fresh(PREFS_ON); noVpn = fresh(PREFS_OFF);
-        if (ctx != null) { EnergyStats.reset(ctx, PREFS_ON); EnergyStats.reset(ctx, PREFS_OFF); }
+        withVpn = fresh(PREFS_ON); noVpn = fresh(PREFS_OFF); load = new Load();
+        if (ctx != null) {
+            EnergyStats.reset(ctx, PREFS_ON); EnergyStats.reset(ctx, PREFS_OFF);
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("load").apply();
+        }
     }
 
     /** Полный сброс (тесты). */

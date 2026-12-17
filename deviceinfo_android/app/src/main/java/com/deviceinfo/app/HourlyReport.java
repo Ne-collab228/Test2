@@ -57,6 +57,8 @@ public final class HourlyReport {
     /** VPN: состояние на последнем событии, когда оно было, и сколько времени за период с VPN и без него (мс). */
     private static Boolean lastVpn;
     static long vpnWall, vpnOnMs, vpnOffMs;
+    /** Нагрузка CPU и ток при включённом экране за период отдельно с VPN и без него. */
+    static VpnSplit.Load vpnLoad = new VpnSplit.Load();
     private static boolean loaded;
     /** Время последнего события и накопленное за период: экран включён, на зарядке, на зарядке с экраном. */
     static long lastEvWall, screenMs, chargeMs, chargeOnMs;
@@ -87,7 +89,7 @@ public final class HourlyReport {
         mins.clear(); wakers = null;
         screenMs = 0; chargeMs = 0; chargeOnMs = 0; ticks = 0;
         lastEvWall = wall;
-        vpnOnMs = 0; vpnOffMs = 0; vpnWall = wall;
+        vpnOnMs = 0; vpnOffMs = 0; vpnWall = wall; vpnLoad = new VpnSplit.Load();
         IdleNet.resetPeriod(el);
     }
 
@@ -225,8 +227,13 @@ public final class HourlyReport {
     }
 
     /** Замер при включённом экране (раз в 10 с): ток разряда мА, загрузка CPU %, температура °C. */
-    static synchronized void sample(double drainMa, double loadPct, double tempC) {
+    static void sample(double drainMa, double loadPct, double tempC) { sample(drainMa, loadPct, tempC, VpnSplit.isOn()); }
+
+    /** То же; vpn — включён ли VPN в момент замера (нагрузка с VPN и без него считается отдельно). */
+    static synchronized void sample(double drainMa, double loadPct, double tempC, boolean vpn) {
         ticks++;
+        vpnLoad.add(vpn, drainMa, loadPct);
+        VpnSplit.sample(vpn, drainMa, loadPct);
         if (!Double.isNaN(drainMa) && drainMa > 0 && drainMa < 8000) {
             n++; sumMa += drainMa;
             minMa = Double.isNaN(minMa) ? drainMa : Math.min(minMa, drainMa);
@@ -347,11 +354,16 @@ public final class HourlyReport {
         if (low != null) sb.append("Внимание: ").append(low).append('\n');
         if (n > 0) sb.append(Util.f("Ток: в среднем %.0f мА, от %.0f до %.0f мА (%d замеров)\n", sumMa / n, minMa, maxMa, n));
         if (nLoad > 0) sb.append(Util.f("Загрузка CPU: в среднем %.0f %%, макс %.0f %%\n", sumLoad / nLoad, maxLoad));
+        if (vpnLoad.any()) sb.append("\n[Нагрузка с VPN и без (экран включён)]\n").append(VpnSplit.loadLines(vpnLoad, "Нагрузка"));
         if (!Double.isNaN(minT)) sb.append(Util.f("\nТемпература батареи: %.1f–%.1f °C\n", minT, maxT));
         String series = seriesText();
         if (series != null) sb.append("\n[Ток и CPU по минутам (экран включён)]\n").append(series);
         if (n > 0) sm.append(Util.f("Ток с экраном: в среднем %.0f мА, пик %.0f мА\n", sumMa / n, maxMa));
         if (nLoad > 0) sm.append(Util.f("CPU: в среднем %.0f %%, макс %.0f %%\n", sumLoad / nLoad, maxLoad));
+        if (vpnLoad.any()) {
+            sm.append("Нагрузка с VPN: ").append(vpnLoad.line(true)).append('\n');
+            sm.append("Нагрузка без VPN: ").append(vpnLoad.line(false)).append('\n');
+        }
         if (!Double.isNaN(minT)) sm.append(Util.f("Температура батареи: %.1f–%.1f °C\n", minT, maxT));
         if (wakers != null) sm.append("Кто будил: ").append(wakers).append('\n');
         if (!Double.isNaN(maxMa) && maxMa >= 1500) an.add(Util.f("пик тока %.0f мА%s", maxMa, at(peak(3))));
@@ -409,6 +421,7 @@ public final class HourlyReport {
         sb.append("VPN выкл: ").append(VpnSplit.line(b)).append('\n');
         String d = VpnSplit.diff(a, b, 0);
         if (d != null) sb.append("Разница (с VPN − без): ").append(d).append('\n');
+        sb.append(VpnSplit.loadLines(VpnSplit.load, "Нагрузка (экран вкл)"));
         return sb.toString();
     }
 
@@ -623,7 +636,7 @@ public final class HourlyReport {
                     .putLong("last_ev", lastEvWall).putLong("scr_ms", screenMs).putLong("chg_ms", chargeMs).putLong("chg_on_ms", chargeOnMs)
                     .putInt("ticks", ticks).putString("mins", minsJson()).putLong("fail_since", failSince).putString("fail_err", failErr)
                     .putInt("ls", tri(lastScreen)).putInt("lp", tri(lastPlugged)).putInt("la", tri(lastAudio))
-                    .putInt("lv", tri(lastVpn)).putLong("vpn_wall", vpnWall).putLong("vpn_on", vpnOnMs).putLong("vpn_off", vpnOffMs).apply();
+                    .putString("vpn_load", vpnLoad.ser()).putInt("lv", tri(lastVpn)).putLong("vpn_wall", vpnWall).putLong("vpn_on", vpnOnMs).putLong("vpn_off", vpnOffMs).apply();
         } catch (Throwable ignored) { }
     }
 
@@ -669,6 +682,7 @@ public final class HourlyReport {
             minT = p.getFloat("min_t", Float.NaN); maxT = p.getFloat("max_t", Float.NaN);
             lastEvWall = p.getLong("last_ev", startWall); screenMs = p.getLong("scr_ms", 0);
             chargeMs = p.getLong("chg_ms", 0); chargeOnMs = p.getLong("chg_on_ms", 0); ticks = p.getInt("ticks", 0);
+            vpnLoad = VpnSplit.Load.parse(p.getString("vpn_load", ""));
             vpnWall = p.getLong("vpn_wall", startWall); vpnOnMs = p.getLong("vpn_on", 0); vpnOffMs = p.getLong("vpn_off", 0);
             mins.clear();
             try {
