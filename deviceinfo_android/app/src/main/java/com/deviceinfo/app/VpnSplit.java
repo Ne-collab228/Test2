@@ -12,34 +12,42 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * VPN и расход энергии: когда VPN был включён и выключен, и сравнение расхода «с VPN» и «без VPN».
+ * VPN, раздача интернета и расход энергии: когда они были включены и выключены, и сравнение расхода
+ * в трёх режимах.
  *
- * Для сравнения ведутся две отдельные статистики {@link EnergyStats} (с теми же правилами: отрезки без
- * зарядки, порог 2 ч / 2 % для простоя, сон по отрезкам от 10 мин): каждое событие службы слежения
- * попадает в ту, что соответствует текущему состоянию VPN, а при его смене отрезок закрывается — поэтому
- * время с VPN и без него не смешивается. Основная статистика не меняется.
+ * Режимы (каждый момент — ровно один): «раздача» (включена раздача интернета — она сильно держит телефон
+ * бодрым, поэтому её время не смешивается с остальными), «с VPN» (раздачи нет, VPN включён) и
+ * «без VPN» (ни раздачи, ни VPN — обычный режим). Для каждого ведётся отдельная статистика
+ * {@link EnergyStats} (те же правила: отрезки без зарядки, порог 2 ч / 2 % для простоя, сон по отрезкам
+ * от 10 мин): событие службы попадает в статистику текущего режима, а при смене режима отрезок
+ * закрывается — время разных режимов не смешивается. Основная статистика не меняется.
  *
- * Кроме того, ведётся журнал переключений (когда включили/выключили и какой был заряд) — по нему строятся
- * таблица последних переключений и время с VPN по дням.
+ * Кроме того, ведутся журналы переключений VPN и раздачи (когда включили/выключили и какой был заряд) —
+ * по ним строятся таблицы последних переключений и время по дням. В журнале VPN время считается
+ * независимо от раздачи (VPN — факт сам по себе).
  *
- * Состояние VPN приходит от системы (обратный вызов сети с транспортом VPN), опрос не нужен.
+ * Состояние VPN приходит от системы (обратный вызов сети с транспортом VPN), раздача — см. {@link Hotspot}.
  */
 final class VpnSplit {
     private VpnSplit() {}
 
     static final String PREFS = "vpn_split";
-    static final String PREFS_ON = "energy_vpn_on", PREFS_OFF = "energy_vpn_off";
+    static final String PREFS_ON = "energy_vpn_on", PREFS_OFF = "energy_vpn_off", PREFS_HOT = "energy_hotspot";
+    /** Версия формата сохранённого: до 2 в «с VPN» / «без VPN» попадало и время с раздачей интернета. */
+    static final int FORMAT = 2;
     /** Сколько записей журнала хранить. */
     static final int KEEP = 400;
-    /** Индексы записи журнала: начало (wall), VPN (1 — включён), заряд в начале, конец (wall; 0 — идёт), заряд в конце. */
+    /** Индексы записи журнала: начало (wall), включено (1), заряд в начале, конец (wall; 0 — идёт), заряд в конце. */
     static final int START = 0, ON = 1, LVL0 = 2, END = 3, LVL1 = 4;
+    /** Режимы: 0 — без VPN и раздачи, 1 — с VPN, 2 — с раздачей. */
+    static final int PLAIN = 0, VPN = 1, HOT = 2;
 
-    static EnergyStats withVpn = fresh(PREFS_ON), noVpn = fresh(PREFS_OFF);
-    /** Журнал, от старых к новым. */
-    static final List<double[]> log = new ArrayList<>();
-    /** Текущее состояние (null — ещё не известно). */
-    static Boolean vpn;
-    /** Когда и с каким зарядом служба видела состояние в последний раз (для закрытия записи после остановки службы). */
+    static EnergyStats withVpn = fresh(PREFS_ON), noVpn = fresh(PREFS_OFF), hot = fresh(PREFS_HOT);
+    /** Журнал VPN и журнал раздачи. */
+    static final Journal vpnJ = new Journal(), hotJ = new Journal();
+    /** Журнал VPN, от старых к новым (тот же список, что в vpnJ). */
+    static final List<double[]> log = vpnJ.list;
+    /** Когда и с каким зарядом служба видела состояние в последний раз (для закрытия записей после остановки службы). */
     static long seenWall;
     static double seenLevel = Double.NaN;
     /** Сети с транспортом VPN, которые сейчас есть. */
@@ -49,6 +57,118 @@ final class VpnSplit {
         EnergyStats e = new EnergyStats();
         e.prefs = prefs;
         return e;
+    }
+
+    // ---------- журнал переключений ----------
+
+    /** Журнал переключений одного признака (VPN или раздача интернета). */
+    static final class Journal {
+        final List<double[]> list = new ArrayList<>();
+        /** Текущее состояние (null — ещё не известно). */
+        Boolean state;
+
+        /** Записать состояние на момент wall; запись добавляется только при смене. */
+        synchronized void record(long wall, boolean on, double level) {
+            if (state != null && state == on) return;
+            if (!list.isEmpty()) {
+                double[] last = list.get(list.size() - 1);
+                if (last[END] == 0) { last[END] = Math.max(wall, last[START]); last[LVL1] = level; }
+            }
+            list.add(new double[]{wall, on ? 1 : 0, level, 0, Double.NaN});
+            while (list.size() > KEEP) list.remove(0);
+            state = on;
+        }
+
+        /** Сколько мс из записей приходится на [from, to) при состоянии on. */
+        synchronized long msBetween(long from, long to, boolean on, long wall) {
+            long sum = 0;
+            for (double[] e : list) {
+                if ((e[ON] == 1) != on) continue;
+                long a = Math.max(from, (long) e[START]), b = Math.min(to, e[END] > 0 ? (long) e[END] : wall);
+                if (b > a) sum += b - a;
+            }
+            return sum;
+        }
+
+        /** Время {включено, выключено} по всему журналу, мс. */
+        synchronized long[] totals(long wall) {
+            long a = 0, b = 0;
+            for (double[] e : list) { if (e[ON] == 1) a += length(e, wall); else b += length(e, wall); }
+            return new long[]{a, b};
+        }
+
+        /** Таблица последних переключений: {начало, состояние, длительность, заряд}, новые сверху. */
+        synchronized List<String[]> switches(int max, long wall, double levelNow, String onText, String offText) {
+            List<String[]> rows = new ArrayList<>();
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US);
+            for (int i = list.size() - 1; i >= 0 && rows.size() < max; i--) {
+                double[] e = list.get(i);
+                boolean open = e[END] == 0;
+                double end = open ? levelNow : e[LVL1];
+                String lv = Double.isNaN(e[LVL0]) ? "—" : Util.f("%.0f", e[LVL0]);
+                if (!Double.isNaN(end) && !Double.isNaN(e[LVL0])) lv += Util.f(" » %.0f %%", end);
+                else lv += " %";
+                rows.add(new String[]{f.format(new java.util.Date((long) e[START])),
+                        (e[ON] == 1 ? onText : offText) + (open ? " (сейчас)" : ""),
+                        ScreenTime.hm(length(e, wall)), lv});
+            }
+            return rows;
+        }
+
+        /** Время по дням: {день, «<on> 14 ч · <off> 9 ч»}, сегодня сверху; не больше days дней. */
+        synchronized List<String[]> days(int days, long wall, String onText, String offText) {
+            List<String[]> rows = new ArrayList<>();
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(wall);
+            c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0);
+            c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
+            for (int d = 0; d < days; d++) {
+                long from = c.getTimeInMillis();
+                c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                long to = c.getTimeInMillis();
+                c.add(java.util.Calendar.DAY_OF_MONTH, -2); // к началу предыдущего дня
+                long on = msBetween(from, to, true, wall), off = msBetween(from, to, false, wall);
+                if (on + off < 60_000) continue;
+                rows.add(new String[]{ScreenTime.dayName(ScreenTime.dayKey(from), wall),
+                        onText + " " + ScreenTime.hm(on) + " · " + offText + " " + ScreenTime.hm(off)});
+            }
+            return rows;
+        }
+
+        synchronized String ser() {
+            StringBuilder b = new StringBuilder();
+            for (double[] e : list)
+                b.append((long) e[START]).append(',').append((int) e[ON]).append(',').append(e[LVL0]).append(',')
+                        .append((long) e[END]).append(',').append(e[LVL1]).append(';');
+            return b.toString();
+        }
+
+        /** Загрузить сохранённое; открытая запись заканчивается там, где служба видела её в последний раз. */
+        synchronized void parse(String s, long seenWall, double seenLevel) {
+            list.clear();
+            state = null;
+            for (String rec : (s == null ? "" : s).split(";")) {
+                String[] f = rec.split(",");
+                if (f.length != 5) continue;
+                try {
+                    list.add(new double[]{Long.parseLong(f[0]), Integer.parseInt(f[1]), Double.parseDouble(f[2]),
+                            Long.parseLong(f[3]), Double.parseDouble(f[4])});
+                } catch (NumberFormatException ignored) { }
+            }
+            if (!list.isEmpty()) {
+                double[] last = list.get(list.size() - 1);
+                if (last[END] == 0) {
+                    last[END] = Math.max(seenWall, last[START] + 1);
+                    last[LVL1] = seenLevel;
+                }
+            }
+        }
+    }
+
+    /** Длительность записи журнала до момента wall, мс (идущая запись — до wall). */
+    static long length(double[] e, long wall) {
+        long end = e[END] > 0 ? (long) e[END] : wall;
+        return Math.max(0, end - (long) e[START]);
     }
 
     // ---------- состояние VPN ----------
@@ -63,6 +183,9 @@ final class VpnSplit {
     static synchronized boolean isOn() { return !nets.isEmpty(); }
 
     static synchronized void clearNets() { nets.clear(); }
+
+    /** Текущий режим: раздача, VPN или обычный. */
+    static int mode() { return Hotspot.on ? HOT : isOn() ? VPN : PLAIN; }
 
     /** VPN у сети с такими свойствами: есть транспорт VPN и нет признака «не VPN». */
     static boolean isVpn(NetworkCapabilities c) {
@@ -85,21 +208,21 @@ final class VpnSplit {
 
     // ---------- события ----------
 
-    /** Событие службы (то же, что получает EnergyStats): vpnNow — есть ли сейчас VPN. */
+    /** Событие службы без раздачи интернета (как раньше). */
+    static void event(long elapsed, long uptime, long wall, double level, boolean screenOn, boolean plugged,
+                      boolean busy, boolean audio, boolean vpnNow) {
+        event(elapsed, uptime, wall, level, screenOn, plugged, busy, audio, vpnNow, false);
+    }
+
+    /** Событие службы (то же, что получает EnergyStats): есть ли сейчас VPN и включена ли раздача интернета. */
     static synchronized void event(long elapsed, long uptime, long wall, double level, boolean screenOn, boolean plugged,
-                                   boolean busy, boolean audio, boolean vpnNow) {
-        EnergyStats act = vpnNow ? withVpn : noVpn, other = vpnNow ? noVpn : withVpn;
-        other.close(elapsed, uptime, level);
-        act.event(elapsed, uptime, wall, level, screenOn, plugged, busy, audio);
-        if (vpn == null || vpn != vpnNow) {
-            if (!log.isEmpty()) {
-                double[] last = log.get(log.size() - 1);
-                if (last[END] == 0) { last[END] = Math.max(wall, last[START]); last[LVL1] = level; }
-            }
-            log.add(new double[]{wall, vpnNow ? 1 : 0, level, 0, Double.NaN});
-            while (log.size() > KEEP) log.remove(0);
-            vpn = vpnNow;
-        }
+                                   boolean busy, boolean audio, boolean vpnNow, boolean hotNow) {
+        int m = hotNow ? HOT : vpnNow ? VPN : PLAIN;
+        EnergyStats[] all = {noVpn, withVpn, hot};
+        for (int i = 0; i < 3; i++) if (i != m) all[i].close(elapsed, uptime, level);
+        all[m].event(elapsed, uptime, wall, level, screenOn, plugged, busy, audio);
+        vpnJ.record(wall, vpnNow, level);
+        hotJ.record(wall, hotNow, level);
         seenWall = wall;
         if (!Double.isNaN(level)) seenLevel = level;
     }
@@ -108,6 +231,7 @@ final class VpnSplit {
     static synchronized void close(long elapsed, long uptime, double level) {
         withVpn.close(elapsed, uptime, level);
         noVpn.close(elapsed, uptime, level);
+        hot.close(elapsed, uptime, level);
     }
 
     // ---------- нагрузка CPU и ток с включённым экраном ----------
@@ -118,15 +242,16 @@ final class VpnSplit {
     static final int MIN_SAMPLES = 6;
 
     /**
-     * Средняя загрузка CPU и ток разряда при включённом экране отдельно без VPN (индекс 0) и с VPN (1).
-     * Замеры раз в 10 с делает служба слежения (HourlyReport.sample).
+     * Средняя загрузка CPU и ток разряда при включённом экране отдельно: обычный режим (индекс 0),
+     * с VPN (1) и с раздачей интернета (2). Замеры раз в 10 с делает служба слежения (HourlyReport.sample).
      */
     static final class Load {
-        final int[] nCpu = new int[2], nMa = new int[2];
-        final double[] sumCpu = new double[2], sumMa = new double[2], maxCpu = {Double.NaN, Double.NaN};
+        final int[] nCpu = new int[3], nMa = new int[3];
+        final double[] sumCpu = new double[3], sumMa = new double[3], maxCpu = {Double.NaN, Double.NaN, Double.NaN};
 
-        void add(boolean vpn, double ma, double cpu) {
-            int i = vpn ? 1 : 0;
+        void add(boolean vpn, double ma, double cpu) { add(vpn ? VPN : PLAIN, ma, cpu); }
+
+        void add(int i, double ma, double cpu) {
             if (!Double.isNaN(cpu)) {
                 nCpu[i]++; sumCpu[i] += cpu;
                 maxCpu[i] = Double.isNaN(maxCpu[i]) ? cpu : Math.max(maxCpu[i], cpu);
@@ -134,20 +259,27 @@ final class VpnSplit {
             if (!Double.isNaN(ma) && ma > 0 && ma < 8000) { nMa[i]++; sumMa[i] += ma; }
         }
 
-        double cpu(boolean vpn) { int i = vpn ? 1 : 0; return nCpu[i] < MIN_SAMPLES ? Double.NaN : sumCpu[i] / nCpu[i]; }
+        double cpu(boolean vpn) { return cpu(vpn ? VPN : PLAIN); }
 
-        double ma(boolean vpn) { int i = vpn ? 1 : 0; return nMa[i] < MIN_SAMPLES ? Double.NaN : sumMa[i] / nMa[i]; }
+        double cpu(int i) { return nCpu[i] < MIN_SAMPLES ? Double.NaN : sumCpu[i] / nCpu[i]; }
 
-        boolean any() { return nCpu[0] + nCpu[1] + nMa[0] + nMa[1] > 0; }
+        double ma(boolean vpn) { return ma(vpn ? VPN : PLAIN); }
 
-        /** «CPU 40 % (макс 96 %) · ток 518 мА · замеров ≈ 6 мин» — одна сторона. */
-        String line(boolean vpn) {
-            int i = vpn ? 1 : 0;
+        double ma(int i) { return nMa[i] < MIN_SAMPLES ? Double.NaN : sumMa[i] / nMa[i]; }
+
+        boolean any() { return nCpu[0] + nCpu[1] + nCpu[2] + nMa[0] + nMa[1] + nMa[2] > 0; }
+
+        boolean has(int i) { return nCpu[i] + nMa[i] > 0; }
+
+        String line(boolean vpn) { return line(vpn ? VPN : PLAIN); }
+
+        /** «CPU 40 % (макс 96 %) · ток 518 мА · замеров ≈ 6 мин» — один режим. */
+        String line(int i) {
             int n = Math.max(nCpu[i], nMa[i]);
             if (n == 0) return "нет данных";
             if (n < MIN_SAMPLES) return Util.f("мало замеров (%d, нужно ≥ %d)", n, MIN_SAMPLES);
             StringBuilder b = new StringBuilder();
-            double c = cpu(vpn), m = ma(vpn);
+            double c = cpu(i), m = ma(i);
             b.append(Double.isNaN(c) ? "CPU —" : Util.f("CPU %.0f %% (макс %.0f %%)", c, maxCpu[i]));
             b.append(Double.isNaN(m) ? " · ток —" : Util.f(" · ток %.0f мА", m));
             b.append(" · замеров ≈ ").append(ScreenTime.hm(n * TICK_MS));
@@ -155,19 +287,22 @@ final class VpnSplit {
         }
 
         /** Разница «с VPN − без»; null — с какой-то стороны мало замеров. */
-        String diff() {
-            StringBuilder b = new StringBuilder();
-            if (!Double.isNaN(cpu(true)) && !Double.isNaN(cpu(false))) b.append(Util.f("CPU %+.1f п.п.", cpu(true) - cpu(false)));
-            if (!Double.isNaN(ma(true)) && !Double.isNaN(ma(false))) {
-                if (b.length() > 0) b.append(" · ");
-                b.append(Util.f("ток %+.0f мА", ma(true) - ma(false)));
+        String diff() { return diff(VPN, PLAIN); }
+
+        /** Разница режима a и режима b; null — мало замеров. */
+        String diff(int a, int b) {
+            StringBuilder s = new StringBuilder();
+            if (!Double.isNaN(cpu(a)) && !Double.isNaN(cpu(b))) s.append(Util.f("CPU %+.1f п.п.", cpu(a) - cpu(b)));
+            if (!Double.isNaN(ma(a)) && !Double.isNaN(ma(b))) {
+                if (s.length() > 0) s.append(" · ");
+                s.append(Util.f("ток %+.0f мА", ma(a) - ma(b)));
             }
-            return b.length() == 0 ? null : b.toString();
+            return s.length() == 0 ? null : s.toString();
         }
 
         String ser() {
             StringBuilder b = new StringBuilder();
-            for (int i = 0; i < 2; i++) b.append(nCpu[i]).append(',').append(nMa[i]).append(',')
+            for (int i = 0; i < 3; i++) b.append(nCpu[i]).append(',').append(nMa[i]).append(',')
                     .append(sumCpu[i]).append(',').append(sumMa[i]).append(',').append(Double.isNaN(maxCpu[i]) ? -1 : maxCpu[i]).append(';');
             return b.toString();
         }
@@ -176,7 +311,7 @@ final class VpnSplit {
             Load l = new Load();
             if (s == null) return l;
             String[] p = s.split(";");
-            for (int i = 0; i < 2 && i < p.length; i++) {
+            for (int i = 0; i < 3 && i < p.length; i++) {
                 String[] f = p[i].split(",");
                 if (f.length != 5) continue;
                 try {
@@ -194,20 +329,28 @@ final class VpnSplit {
 
     static synchronized void sample(boolean vpnNow, double ma, double cpu) { load.add(vpnNow, ma, cpu); }
 
-    /** Строки для отчёта: нагрузка с VPN и без и разница. Пусто, если замеров не было. */
+    /** Замер в режиме mode (PLAIN, VPN или HOT). */
+    static synchronized void sample(int mode, double ma, double cpu) { load.add(mode, ma, cpu); }
+
+    /** Строки для отчёта: нагрузка в каждом режиме и разницы. Пусто, если замеров не было. */
     static String loadLines(Load l, String title) {
         if (l == null || !l.any()) return "";
         StringBuilder b = new StringBuilder();
-        b.append(title).append(" с VPN: ").append(l.line(true)).append('\n');
-        b.append(title).append(" без VPN: ").append(l.line(false)).append('\n');
+        b.append(title).append(" с VPN: ").append(l.line(VPN)).append('\n');
+        b.append(title).append(" без VPN: ").append(l.line(PLAIN)).append('\n');
         String d = l.diff();
         if (d != null) b.append("Разница (с VPN − без): ").append(d).append('\n');
+        if (l.has(HOT)) {
+            b.append(title).append(" с раздачей: ").append(l.line(HOT)).append('\n');
+            String h = l.diff(HOT, PLAIN);
+            if (h != null) b.append("Разница (раздача − обычный режим): ").append(h).append('\n');
+        }
         return b.toString();
     }
 
     // ---------- сравнение ----------
 
-    /** Итоги одной стороны сравнения (с VPN или без него) на момент el. */
+    /** Итоги одного режима на момент el. */
     static final class Side {
         EnergyStats.Totals off, on;
         double offRate = Double.NaN, onRate = Double.NaN, sleep = Double.NaN;
@@ -232,13 +375,21 @@ final class VpnSplit {
 
     static synchronized Side noVpn(long el, long upt, double lvl) { return side(noVpn, el, upt, lvl); }
 
+    static synchronized Side hot(long el, long upt, double lvl) { return side(hot, el, upt, lvl); }
+
     /** Есть ли вообще данные для показа. */
     static synchronized boolean hasData() {
         return withVpn.off.ms > 0 || withVpn.on.ms > 0 || noVpn.off.ms > 0 || noVpn.on.ms > 0 || load.any()
-                || withVpn.open != null || noVpn.open != null || !log.isEmpty();
+                || withVpn.open != null || noVpn.open != null || !log.isEmpty() || hasHotData();
     }
 
-    /** «простой 1.6 %/ч (9 ч 10 мин) · сон 74 % · экран 11 %/ч (3 ч 5 мин)» — одна сторона сравнения. */
+    /** Есть ли данные про раздачу интернета (расход, нагрузка или записи журнала). */
+    static synchronized boolean hasHotData() {
+        return hot.off.ms > 0 || hot.on.ms > 0 || hot.open != null || load.has(HOT)
+                || hotJ.totals(System.currentTimeMillis())[0] > 0;
+    }
+
+    /** «простой 1.6 %/ч (9 ч 10 мин) · сон 74 % · экран 11 %/ч (3 ч 5 мин)» — один режим. */
     static String line(Side x) {
         StringBuilder b = new StringBuilder("простой ");
         if (Double.isNaN(x.offRate)) b.append(x.off.ms <= 0 ? "нет данных" : Util.f("сбор данных (%.1f из 2 ч)", x.off.ms / 3600_000.0));
@@ -253,7 +404,7 @@ final class VpnSplit {
     }
 
     /**
-     * Разница «с VPN» минус «без VPN» словами; null — для вывода мало данных в одной из сторон.
+     * Разница a минус b словами; null — для вывода мало данных в одной из сторон.
      * capMah > 0 — добавить миллиамперы.
      */
     static String diff(Side a, Side b, double capMah) {
@@ -275,73 +426,24 @@ final class VpnSplit {
         return s.length() == 0 ? null : s.toString();
     }
 
-    // ---------- журнал ----------
-
-    /** Длительность записи журнала до момента wall, мс (идущая запись — до wall). */
-    static long length(double[] e, long wall) {
-        long end = e[END] > 0 ? (long) e[END] : wall;
-        return Math.max(0, end - (long) e[START]);
-    }
-
-    /** Сколько мс из записей журнала приходится на [from, to) при состоянии on. */
-    static synchronized long msBetween(long from, long to, boolean on, long wall) {
-        long sum = 0;
-        for (double[] e : log) {
-            if ((e[ON] == 1) != on) continue;
-            long a = Math.max(from, (long) e[START]), b = Math.min(to, e[END] > 0 ? (long) e[END] : wall);
-            if (b > a) sum += b - a;
-        }
-        return sum;
-    }
+    // ---------- журнал (обёртки для журнала VPN) ----------
 
     /** Время с VPN и без него по всему журналу: {с VPN, без VPN}, мс. */
-    static synchronized long[] totals(long wall) {
-        long a = 0, b = 0;
-        for (double[] e : log) { if (e[ON] == 1) a += length(e, wall); else b += length(e, wall); }
-        return new long[]{a, b};
+    static long[] totals(long wall) { return vpnJ.totals(wall); }
+
+    static long msBetween(long from, long to, boolean on, long wall) { return vpnJ.msBetween(from, to, on, wall); }
+
+    /** Таблица последних переключений VPN. */
+    static List<String[]> switches(int max, long wall, double levelNow) {
+        return vpnJ.switches(max, wall, levelNow, "VPN вкл", "VPN выкл");
     }
 
-    /** Таблица последних переключений: {начало, состояние, длительность, заряд}, новые сверху. */
-    static synchronized List<String[]> switches(int max, long wall, double levelNow) {
-        List<String[]> rows = new ArrayList<>();
-        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US);
-        for (int i = log.size() - 1; i >= 0 && rows.size() < max; i--) {
-            double[] e = log.get(i);
-            boolean open = e[END] == 0;
-            double end = open ? levelNow : e[LVL1];
-            String lv = Double.isNaN(e[LVL0]) ? "—" : Util.f("%.0f", e[LVL0]);
-            if (!Double.isNaN(end) && !Double.isNaN(e[LVL0])) lv += Util.f(" » %.0f %%", end);
-            else lv += " %";
-            rows.add(new String[]{f.format(new java.util.Date((long) e[START])),
-                    (e[ON] == 1 ? "VPN вкл" : "VPN выкл") + (open ? " (сейчас)" : ""),
-                    ScreenTime.hm(length(e, wall)), lv});
-        }
-        return rows;
-    }
-
-    /** Время с VPN по дням: {день, «VPN 14 ч 20 мин · без VPN 9 ч»}, сегодня сверху; не больше days дней. */
-    static synchronized List<String[]> days(int days, long wall) {
-        List<String[]> rows = new ArrayList<>();
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        c.setTimeInMillis(wall);
-        c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0);
-        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
-        for (int d = 0; d < days; d++) {
-            long from = c.getTimeInMillis();
-            c.add(java.util.Calendar.DAY_OF_MONTH, 1);
-            long to = c.getTimeInMillis();
-            c.add(java.util.Calendar.DAY_OF_MONTH, -2); // к началу предыдущего дня
-            long on = msBetween(from, to, true, wall), off = msBetween(from, to, false, wall);
-            if (on + off < 60_000) continue;
-            rows.add(new String[]{ScreenTime.dayName(ScreenTime.dayKey(from), wall),
-                    "VPN " + ScreenTime.hm(on) + " · без VPN " + ScreenTime.hm(off)});
-        }
-        return rows;
-    }
+    /** Время с VPN по дням. */
+    static List<String[]> days(int days, long wall) { return vpnJ.days(days, wall, "VPN", "без VPN"); }
 
     // ---------- вкладка «Энергия» ----------
 
-    /** Раздел «VPN и расход» вкладки «Энергия». */
+    /** Раздел «VPN и расход» и раздел «Раздача интернета» вкладки «Энергия». */
     static void page(Section out, boolean running, long el, long upt, double lvl, double capMah) {
         long wall = System.currentTimeMillis();
         boolean now = running && isOn();
@@ -370,16 +472,16 @@ final class VpnSplit {
                 d != null ? Section.INFO : Section.MUTED);
         synchronized (VpnSplit.class) {
             if (load.any()) {
-                out.row("Нагрузка с VPN (экран вкл)", load.line(true), Section.NORMAL);
-                out.row("Нагрузка без VPN (экран вкл)", load.line(false), Section.NORMAL);
+                out.row("Нагрузка с VPN (экран вкл)", load.line(VPN), Section.NORMAL);
+                out.row("Нагрузка без VPN (экран вкл)", load.line(PLAIN), Section.NORMAL);
                 String ld = load.diff();
                 if (ld != null) out.row("Разница нагрузки (с VPN − без)", ld, Section.INFO);
             }
         }
-        out.note("Сравнение честное только по накопленному: время с VPN и без него считается отдельно, зарядка не входит. "
-                + "На результат влияют и другие причины — сеть (мобильная тратит больше Wi-Fi), музыка, кто будил телефон, — "
-                + "поэтому по одной-двум ночам выводов лучше не делать. Положительная разница простоя и отрицательная разница сна — "
-                + "признак того, что с VPN телефон спит хуже.");
+        out.note("«Без VPN» здесь — обычный режим: без VPN и без раздачи интернета (время с раздачей считается отдельно ниже). "
+                + "Зарядка в сравнение не входит. На результат влияют и другие причины — сеть (мобильная тратит больше Wi-Fi), музыка, "
+                + "кто будил телефон, — поэтому по одной-двум ночам выводов лучше не делать. Положительная разница простоя и отрицательная "
+                + "разница сна — признак того, что с VPN телефон спит хуже.");
         List<String[]> days = days(7, wall);
         if (!days.isEmpty()) {
             out.header("VPN по дням");
@@ -390,58 +492,92 @@ final class VpnSplit {
             out.header("Когда VPN включали и выключали");
             out.table(new String[]{"Начало", "Состояние", "Длительность", "Заряд"}, sw, new float[]{0.27f, 0.27f, 0.23f, 0.23f});
         }
+        hotPage(out, running, el, upt, lvl, capMah, wall, b);
+    }
+
+    /** Раздел «Раздача интернета». */
+    private static void hotPage(Section out, boolean running, long el, long upt, double lvl, double capMah, long wall, Side plain) {
+        boolean onNow = running && Hotspot.on;
+        out.header("Раздача интернета", running ? (onNow ? "включена" : "выключена") : null, onNow ? Section.WARN : Section.NORMAL);
+        long[] t = hotJ.totals(wall);
+        synchronized (VpnSplit.class) {
+            if (running && !hotJ.list.isEmpty()) {
+                double[] last = hotJ.list.get(hotJ.list.size() - 1);
+                out.row("Сейчас", (last[ON] == 1 ? "раздача включена" : "раздача выключена") + " с "
+                        + new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).format(new java.util.Date((long) last[START]))
+                        + " (" + ScreenTime.hm(length(last, wall)) + ")", onNow ? Section.WARN : Section.INFO);
+            }
+        }
+        if (t[0] + t[1] >= 60_000)
+            out.row("Время с раздачей", Util.f("%.0f %%", 100.0 * t[0] / (t[0] + t[1])) + " · раздача " + ScreenTime.hm(t[0])
+                    + " · без раздачи " + ScreenTime.hm(t[1]));
+        Side h = hot(el, upt, lvl);
+        out.row("С раздачей", line(h), Section.NORMAL);
+        out.row("Обычный режим (без VPN и раздачи)", line(plain), Section.NORMAL);
+        String d = diff(h, plain, capMah);
+        out.row("Разница (раздача − обычный режим)", d != null ? d : "пока мало данных: нужно ≥ 2 ч простоя и ≥ 30 мин экрана в каждом режиме",
+                d != null ? Section.INFO : Section.MUTED);
+        synchronized (VpnSplit.class) {
+            if (load.has(HOT)) {
+                out.row("Нагрузка с раздачей (экран вкл)", load.line(HOT), Section.NORMAL);
+                String ld = load.diff(HOT, PLAIN);
+                if (ld != null) out.row("Разница нагрузки (раздача − обычный режим)", ld, Section.INFO);
+            }
+        }
+        List<String[]> days = hotJ.days(7, wall, "раздача", "без раздачи");
+        if (!days.isEmpty()) {
+            out.header("Раздача по дням");
+            out.table(new String[]{"День", "Время"}, days, new float[]{0.3f, 0.7f});
+        }
+        List<String[]> sw = hotJ.switches(12, wall, lvl, "раздача вкл", "раздача выкл");
+        if (!sw.isEmpty()) {
+            out.header("Когда раздачу включали и выключали");
+            out.table(new String[]{"Начало", "Состояние", "Длительность", "Заряд"}, sw, new float[]{0.27f, 0.27f, 0.23f, 0.23f});
+        }
+        out.row("Как определяется", Hotspot.on ? "по: " + Hotspot.how : "раздача не обнаружена", Section.MUTED);
+        out.note("Раздача интернета (точка доступа, USB- или Bluetooth-модем) не даёт телефону уснуть — расход в простое с ней "
+                + "обычно в 2–4 раза выше. Публичного способа узнать об этом у приложений нет, поэтому состояние определяется "
+                + "несколькими способами сразу. Диагностика: " + Hotspot.diag);
     }
 
     // ---------- хранение ----------
 
     static synchronized void save(Context ctx) {
         try {
-            withVpn.save(ctx); noVpn.save(ctx);
-            StringBuilder b = new StringBuilder();
-            for (double[] e : log)
-                b.append((long) e[START]).append(',').append((int) e[ON]).append(',').append(e[LVL0]).append(',')
-                        .append((long) e[END]).append(',').append(e[LVL1]).append(';');
+            withVpn.save(ctx); noVpn.save(ctx); hot.save(ctx);
             SharedPreferences.Editor ed = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-            ed.putString("log", b.toString()).putLong("seen", seenWall).putFloat("seen_lvl", (float) seenLevel)
-                    .putString("load", load.ser());
+            ed.putString("log", vpnJ.ser()).putString("hlog", hotJ.ser()).putLong("seen", seenWall)
+                    .putFloat("seen_lvl", (float) seenLevel).putString("load", load.ser()).putInt("fmt", FORMAT);
             ed.apply();
         } catch (Throwable ignored) { }
     }
 
-    /** Загрузить сохранённое. Что было, пока служба не работала, неизвестно: открытые отрезки не продолжаются. */
+    /**
+     * Загрузить сохранённое. Что было, пока служба не работала, неизвестно: открытые отрезки не продолжаются.
+     * Данные формата до 2 (в них время с раздачей интернета было смешано с «с VPN» / «без VPN») сбрасываются,
+     * журналы переключений остаются.
+     */
     static synchronized void load(Context ctx) {
         try {
-            withVpn = EnergyStats.load(ctx, PREFS_ON); noVpn = EnergyStats.load(ctx, PREFS_OFF);
-            withVpn.open = null; noVpn.open = null;
+            withVpn = EnergyStats.load(ctx, PREFS_ON); noVpn = EnergyStats.load(ctx, PREFS_OFF); hot = EnergyStats.load(ctx, PREFS_HOT);
+            withVpn.open = null; noVpn.open = null; hot.open = null;
             SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             seenWall = p.getLong("seen", 0); seenLevel = p.getFloat("seen_lvl", Float.NaN);
             load = Load.parse(p.getString("load", ""));
-            log.clear();
-            for (String rec : p.getString("log", "").split(";")) {
-                String[] f = rec.split(",");
-                if (f.length != 5) continue;
-                try {
-                    log.add(new double[]{Long.parseLong(f[0]), Integer.parseInt(f[1]), Double.parseDouble(f[2]),
-                            Long.parseLong(f[3]), Double.parseDouble(f[4])});
-                } catch (NumberFormatException ignored) { }
-            }
-            // запись, которая была открыта при остановке, заканчивается там, где служба видела её в последний раз
-            if (!log.isEmpty()) {
-                double[] last = log.get(log.size() - 1);
-                if (last[END] == 0) {
-                    last[END] = Math.max(seenWall, last[START] + 1);
-                    last[LVL1] = seenLevel;
-                }
+            vpnJ.parse(p.getString("log", ""), seenWall, seenLevel);
+            hotJ.parse(p.getString("hlog", ""), seenWall, seenLevel);
+            if (p.contains("log") && p.getInt("fmt", 1) < FORMAT) {
+                resetStats(ctx);
+                ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("fmt", FORMAT).apply();
             }
         } catch (Throwable ignored) { }
-        vpn = null;
     }
 
-    /** Сброс сравнения «с VPN / без VPN» (журнал переключений остаётся). */
+    /** Сброс сравнения по режимам (журналы переключений остаются). */
     static synchronized void resetStats(Context ctx) {
-        withVpn = fresh(PREFS_ON); noVpn = fresh(PREFS_OFF); load = new Load();
+        withVpn = fresh(PREFS_ON); noVpn = fresh(PREFS_OFF); hot = fresh(PREFS_HOT); load = new Load();
         if (ctx != null) {
-            EnergyStats.reset(ctx, PREFS_ON); EnergyStats.reset(ctx, PREFS_OFF);
+            EnergyStats.reset(ctx, PREFS_ON); EnergyStats.reset(ctx, PREFS_OFF); EnergyStats.reset(ctx, PREFS_HOT);
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("load").apply();
         }
     }
@@ -449,7 +585,9 @@ final class VpnSplit {
     /** Полный сброс (тесты). */
     static synchronized void reset(Context ctx) {
         resetStats(ctx);
-        log.clear(); vpn = null; seenWall = 0; seenLevel = Double.NaN; nets.clear();
+        vpnJ.list.clear(); vpnJ.state = null; hotJ.list.clear(); hotJ.state = null;
+        seenWall = 0; seenLevel = Double.NaN; nets.clear();
+        Hotspot.reset();
         if (ctx != null) ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
     }
 }

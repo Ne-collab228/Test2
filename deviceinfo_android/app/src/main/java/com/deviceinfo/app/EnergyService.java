@@ -38,6 +38,10 @@ public class EnergyService extends Service {
         @Override public void run() {
             if (!running) return;
             final Context app = getApplicationContext();
+            try { // раздачу интернета включили / выключили между событиями — зафиксировать границу режима
+                boolean before = Hotspot.on;
+                if (Hotspot.detect(app) != before) onEvent(new Intent(ACTION_POKE));
+            } catch (Throwable ignored) { }
             if (BgSampler.wanted(app)) { try { exec.execute(() -> BgSampler.tick(app)); } catch (Throwable ignored) { } }
             if (interactive()) { try { exec.execute(() -> HourlyReport.sample(app)); } catch (Throwable ignored) { } }
             if (++ticks % 6 == 0) { try { ScreenTime.save(app); } catch (Throwable ignored) { } } // раз в минуту
@@ -130,6 +134,8 @@ public class EnergyService extends Service {
             VpnSplit.load(this);
             VpnSplit.clearNets();
             VpnSplit.poll(this);
+            Hotspot.reset();
+            Hotspot.detect(this);
             HourlyReport.load(this, s);
             ScreenTime.load(this, SystemClock.elapsedRealtime());
             rx = new BroadcastReceiver() {
@@ -141,6 +147,8 @@ public class EnergyService extends Service {
             f.addAction(Intent.ACTION_BATTERY_CHANGED);
             f.addAction(Intent.ACTION_POWER_CONNECTED);
             f.addAction(Intent.ACTION_POWER_DISCONNECTED);
+            f.addAction(Hotspot.ACTION_AP);      // раздача интернета: включили / выключили
+            f.addAction(Hotspot.ACTION_TETHER);
             Intent sticky = registerReceiver(rx, f);
             if (sticky != null) onEvent(sticky);
             h.post(sample);
@@ -230,10 +238,13 @@ public class EnergyService extends Service {
             s.save(this);
             HourlyReport.event(System.currentTimeMillis(), lvl, screen, plugged, audio, b.getIntExtra("temperature", Integer.MIN_VALUE) / 10.0);
             boolean vpnNow = VpnSplit.isOn();
+            Hotspot.fromIntent(i);
+            boolean hotNow = Hotspot.detect(this);
             VpnSplit.event(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(), System.currentTimeMillis(),
-                    lvl, screen, plugged, busy, audio, vpnNow);
+                    lvl, screen, plugged, busy, audio, vpnNow, hotNow);
             VpnSplit.save(this);
             HourlyReport.vpn(System.currentTimeMillis(), lvl, vpnNow);
+            HourlyReport.hotspot(System.currentTimeMillis(), lvl, hotNow);
             HourlyReport.save(this);
             long elNow = SystemClock.elapsedRealtime(), wallNow = System.currentTimeMillis();
             ScreenTime.event(elNow, wallNow, screen);
