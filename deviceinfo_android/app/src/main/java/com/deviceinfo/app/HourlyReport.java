@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
 /**
@@ -53,6 +54,8 @@ public final class HourlyReport {
     static final int MAX_MINS = 240, SHOW_MINS = 60;
     /** Кто будил за период (строка из extras) — для сводки вверху. */
     static String wakers;
+    /** Приложение на экране по минутам (из extras, см. ForegroundApps); null — нет доступа. */
+    static Map<Long, String> minApps;
     private static Boolean lastScreen, lastPlugged, lastAudio;
     /** VPN: состояние на последнем событии, когда оно было, и сколько времени за период с VPN и без него (мс). */
     private static Boolean lastVpn, lastHot;
@@ -86,7 +89,7 @@ public final class HourlyReport {
         n = 0; sumMa = 0; minMa = Double.NaN; maxMa = Double.NaN;
         nLoad = 0; sumLoad = 0; maxLoad = Double.NaN;
         minT = Double.NaN; maxT = Double.NaN;
-        mins.clear(); wakers = null;
+        mins.clear(); wakers = null; minApps = null;
         screenMs = 0; chargeMs = 0; chargeOnMs = 0; ticks = 0;
         lastEvWall = wall;
         vpnOnMs = 0; vpnOffMs = 0; vpnWall = wall; vpnLoad = new VpnSplit.Load();
@@ -116,6 +119,10 @@ public final class HourlyReport {
 
     /** Дополнительные разделы отчёта: экран за день и почему телефон мало спал (сеть, приложения). */
     static String extras(Context ctx, long from, long wall, long el, boolean period) {
+        if (period) {
+            Map<Long, String> fg = ForegroundApps.byMinute(ctx, from, wall);
+            synchronized (HourlyReport.class) { minApps = fg; }
+        }
         StringBuilder sb = new StringBuilder();
         String st = ScreenTime.summary(ctx, el, wall);
         if (st != null) sb.append("\n[Экран за день]\n").append(st).append('\n');
@@ -165,6 +172,8 @@ public final class HourlyReport {
             if (m[1] > 0) b.append(Util.f("ток %.0f (макс %.0f) мА", m[2] / m[1], m[3])); else b.append("ток —");
             if (m[4] > 0) b.append(Util.f(" · CPU %.0f %% (макс %.0f %%)", m[5] / m[4], m[6]));
             if (!Double.isNaN(m[7])) b.append(Util.f(" · %.1f °C", m[7]));
+            String app = minApps == null ? null : minApps.get((long) m[0]);
+            if (app != null) b.append(" · ").append(app);
             b.append('\n');
         }
         return b.toString();

@@ -191,7 +191,7 @@ final class WakeCauses {
         }
     }
 
-    private static String label(PackageManager pm, String pkg) {
+    static String label(PackageManager pm, String pkg) {
         try {
             CharSequence c = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
             return c == null ? pkg : c.toString();
